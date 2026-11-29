@@ -3252,7 +3252,7 @@ function dashboard(){
         ${accL.length?accL.map(x=>`<div class="s117-row"><span>${esc(x.name)}</span><span class="s117-v">${money(x.value)}${tag(x.open)}</span></div>`).join(''):'<div class="s117-empty">Nenhuma despesa em conta neste mês.</div>'}
       </div>`;
     })()}
-    <div class="sum114-ver">Ricas Finanças v156</div>
+    <div class="sum114-ver">Ricas Finanças v157</div>
   </div>`;
 }
 function filterSummaryCategory(categoryId){
@@ -5598,7 +5598,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#a5b4fc!import
       // gráficos logo abaixo dos 3 cartões principais
       const kpis=host.querySelector('.sum114');
       (kpis||ver).after(...box.childNodes);
-      if(ver)ver.textContent='Ricas Finanças v156';
+      if(ver)ver.textContent='Ricas Finanças v157';
     }catch(e){console.warn('v141:',e);}
   };
 })();
@@ -7014,7 +7014,7 @@ tr.paid-row{border-left:0!important}
     const after=document.querySelector('#content .cl152-bar')||document.querySelector('#content .month-nav');
     if(after)after.insertAdjacentHTML('afterend',html);else document.getElementById('content').insertAdjacentHTML('afterbegin',html);
   }
-  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);try{addBar();const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v156';}catch(e){console.warn('v156:',e);}};
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);try{addBar();const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v157';}catch(e){console.warn('v156:',e);}};
   const oT=transactions;transactions=function(){oT.apply(this,arguments);try{addBar();}catch(e){console.warn('v156:',e);}};
   // Item no menu, logo abaixo de "A classificar"
   const i=navItems.findIndex(x=>x[0]==='classify');
@@ -7026,6 +7026,60 @@ tr.paid-row{border-left:0!important}
       if(/go\('ignored'\)/.test(b.getAttribute('onclick')||''))b.innerHTML=`🚫 &nbsp; Ignoradas${list.length?` <span class="ig156-n" style="margin-left:4px">${list.length}</span>`:''}`;
     });
   };
+})();
+</script>
+<!-- ===== v157 — "A classificar": excluir lançamentos que não devem ficar no app ===== -->
+<style id="classify-del-v157">
+.cl157-head{display:flex;justify-content:flex-end;margin:-4px 0 12px}
+.cl152-actions .btn.danger{flex:0 0 auto;min-width:44px}
+</style>
+<script>
+/* v157 — Na lista "A classificar", cada lançamento ganha 🗑️ Excluir, e há "Excluir todos".
+   A exclusão remove apenas o lançamento escolhido. Nada mais é alterado. */
+(function(){
+  const pendingIds=()=>[...document.querySelectorAll('#modalBody .cl152-item')].map(el=>el.dataset.id);
+  async function removeIds(ids){
+    const set=new Set(ids.map(String));
+    db.transactions.forEach(t=>{
+      // Lançamento de automatização: evita que seja recriado depois de excluído.
+      if(!set.has(String(t.id))||!t.recurrenceId||!t.installment)return;
+      const r=db.recurrences.find(x=>x.id===t.recurrenceId);
+      if(r){r.skip=Array.isArray(r.skip)?r.skip:[];if(!r.skip.includes(Number(t.installment)))r.skip.push(Number(t.installment));}
+    });
+    db.transactions=db.transactions.filter(t=>!set.has(String(t.id)));
+    return save();
+  }
+  window.classifyDelete=async function(id){
+    const t=db.transactions.find(x=>String(x.id)===String(id));if(!t)return;
+    if(!confirm(`Excluir este lançamento?\n\n${t.description||'Sem descrição'} — ${money(t.value)} em ${fmtDate(t.date)}\n\nEle sai do app e não poderá ser recuperado.`))return;
+    if(!await removeIds([id]))return;
+    toast('Lançamento excluído.');
+    window.classifyPendingCount()?openClassifyList():closeModal();
+    render();
+  };
+  window.classifyDeleteAll=async function(){
+    const ids=pendingIds();if(!ids.length)return;
+    const total=db.transactions.filter(t=>ids.includes(String(t.id))).reduce((s,t)=>s+Number(t.value||0),0);
+    if(!confirm(`Excluir TODOS os ${ids.length} lançamentos a classificar (${money(total)})?\n\nEles saem do app e não poderão ser recuperados.`))return;
+    if(!confirm('Confirma a exclusão de todos?'))return;
+    if(!await removeIds(ids))return;
+    toast(`${ids.length} lançamento(s) excluído(s).`);
+    closeModal();render();
+  };
+  const oOpen=openClassifyList;
+  openClassifyList=function(){
+    oOpen.apply(this,arguments);
+    try{
+      const items=document.querySelectorAll('#modalBody .cl152-item');
+      items.forEach(el=>{
+        const act=el.querySelector('.cl152-actions');
+        if(act&&!act.querySelector('.btn.danger'))act.insertAdjacentHTML('afterbegin',`<button type="button" class="btn danger" title="Excluir lançamento" onclick="classifyDelete(${el.dataset.id})">🗑️</button>`);
+      });
+      const list=document.querySelector('#modalBody .cl152-list');
+      if(list&&items.length>1)list.insertAdjacentHTML('beforebegin','<div class="cl157-head"><button type="button" class="btn danger" onclick="classifyDeleteAll()">🗑️ Excluir todos</button></div>');
+    }catch(e){console.warn('v157:',e);}
+  };
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v157';};
 })();
 </script>
 </body>
