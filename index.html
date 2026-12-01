@@ -3252,7 +3252,7 @@ function dashboard(){
         ${accL.length?accL.map(x=>`<div class="s117-row"><span>${esc(x.name)}</span><span class="s117-v">${money(x.value)}${tag(x.open)}</span></div>`).join(''):'<div class="s117-empty">Nenhuma despesa em conta neste mês.</div>'}
       </div>`;
     })()}
-    <div class="sum114-ver">Ricas Finanças v157</div>
+    <div class="sum114-ver">Ricas Finanças v158</div>
   </div>`;
 }
 function filterSummaryCategory(categoryId){
@@ -5598,7 +5598,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#a5b4fc!import
       // gráficos logo abaixo dos 3 cartões principais
       const kpis=host.querySelector('.sum114');
       (kpis||ver).after(...box.childNodes);
-      if(ver)ver.textContent='Ricas Finanças v157';
+      if(ver)ver.textContent='Ricas Finanças v158';
     }catch(e){console.warn('v141:',e);}
   };
 })();
@@ -5801,7 +5801,7 @@ tr.paid-row{border-left:0!important}
         const face=document.createElement('div');face.className='cc142';face.style.background=CC[i%CC.length];
         face.innerHTML=`<div class="cc142-top"><span class="cc142-name">${esc(c.name)}</span><span class="cc142-brand">${esc(c.brand||'Crédito')}</span></div>
           <div class="cc142-chip"></div>
-          <div class="cc142-row"><div><small>Fatura de ${monthLabel(k)}</small><b>${money(total)}</b></div><div style="text-align:right"><small>Fecha dia ${c.close||'—'} · vence dia ${c.due||'—'}</small><small>${esc(accountName(c.accountId))}</small></div></div>
+          <div class="cc142-row"><div class="cc158-inv"><small>Fatura ${(()=>{const [yy,mm]=k.split('-');return new Date(+yy,+mm-1,1).toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+'/'+yy;})()}</small><b>${money(total)}</b></div><div class="cc158-dates"><small>Fecha dia ${c.close||'—'}</small><small>Vence dia ${c.due||'—'}</small></div></div>
           ${lim?`<div class="cc142-use"><div class="cc142-track"><i style="width:${use}%"></i></div><span><em style="font-style:normal">${use.toFixed(0)}% do limite usado</em><em style="font-style:normal">Limite ${money(lim)}</em></span></div>`:''}`;
         // esconde o cabeçalho antigo (etiqueta, nome, limite e datas) — as informações estão no cartão visual
         const pill=el.querySelector(':scope > .pill');if(pill)pill.classList.add('cc142-hide');
@@ -6421,7 +6421,7 @@ tr.paid-row{border-left:0!important}
         const tot=cardTransactions(c.id,k).reduce((s,t)=>s+Number(t.value||0),0);
         const d=document.createElement('details');d.className='cc144-tx';
         const key=c.id+'|'+k;if(cc144Open[key])d.open=true;
-        d.innerHTML=`<summary>🧾 Lançamentos do cartão <span class="muted">${n} compra${n===1?'':'s'}</span>${n?`<span class="red">${money(tot)}</span>`:''}</summary><div class="cc144-body"></div>`;
+        d.innerHTML=`<summary><span class="cc158-title">🧾 Lançamentos do cartão</span><span class="cc158-meta"><span class="muted">${n} compra${n===1?'':'s'}</span>${n?`<span class="red">${money(tot)}</span>`:''}</span></summary><div class="cc144-body"></div>`;
         d.addEventListener('toggle',()=>{cc144Open[key]=d.open;});
         const hr=h.previousElementSibling;if(hr&&hr.tagName==='HR')hr.remove();
         h.before(d);h.remove();
@@ -7014,7 +7014,7 @@ tr.paid-row{border-left:0!important}
     const after=document.querySelector('#content .cl152-bar')||document.querySelector('#content .month-nav');
     if(after)after.insertAdjacentHTML('afterend',html);else document.getElementById('content').insertAdjacentHTML('afterbegin',html);
   }
-  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);try{addBar();const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v157';}catch(e){console.warn('v156:',e);}};
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);try{addBar();const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v158';}catch(e){console.warn('v156:',e);}};
   const oT=transactions;transactions=function(){oT.apply(this,arguments);try{addBar();}catch(e){console.warn('v156:',e);}};
   // Item no menu, logo abaixo de "A classificar"
   const i=navItems.findIndex(x=>x[0]==='classify');
@@ -7079,8 +7079,251 @@ tr.paid-row{border-left:0!important}
       if(list&&items.length>1)list.insertAdjacentHTML('beforebegin','<div class="cl157-head"><button type="button" class="btn danger" onclick="classifyDeleteAll()">🗑️ Excluir todos</button></div>');
     }catch(e){console.warn('v157:',e);}
   };
-  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v157';};
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v158';};
+})();
+</script>
+<!-- ===== v158 — Ajustes do cartão + Análise com IA (card no Resumo e tela "Análise" com chat) ===== -->
+<style id="ai-v158">
+/* Cartão: textos em uma linha */
+.cc158-inv small,.cc158-dates small{white-space:nowrap}
+.cc158-dates{display:grid;gap:2px;text-align:right;flex:0 0 auto}
+.cc158-inv{min-width:0}
+.cc144-tx>summary{flex-wrap:wrap;row-gap:4px}
+.cc158-title{flex:1 1 170px;min-width:0}
+.cc158-meta{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;white-space:nowrap}
+.cc158-meta .muted,.cc158-meta .red{white-space:nowrap}
+/* Card da IA no Resumo */
+.ai158{margin-top:14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius,18px);box-shadow:var(--shadow);padding:16px 18px;position:relative;overflow:hidden}
+.ai158::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--grad,#4f46e5)}
+.ai158-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ai158-h b{font-size:15.5px}
+.ai158-st{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:750;white-space:nowrap}
+.ai158-st.ok{background:#ecfdf5;color:#047857}.ai158-st.atencao{background:#fff7ed;color:#c2410c}.ai158-st.risco{background:#fef2f2;color:#b91c1c}
+.ai158-rf{margin-left:auto;border:1px solid var(--border);background:#fff;border-radius:10px;width:36px;height:34px;font-size:16px;cursor:pointer}
+.ai158-rf:disabled{opacity:.5;cursor:wait}
+.ai158-lines{display:grid;gap:7px;font-size:14px;line-height:1.4}
+.ai158-lines div{display:flex;gap:8px}.ai158-lines div span:first-child{flex:0 0 auto}
+.ai158-nums{display:grid;gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:13.5px}
+.ai158-nums b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ai158-nums .pos{color:var(--green)}.ai158-nums .neg{color:var(--red)}
+.ai158-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.ai158-foot a{color:var(--primary);font-weight:700;text-decoration:none;cursor:pointer}
+.ai158-msg{font-size:13px;color:var(--muted);line-height:1.5}
+/* Tela Análise */
+.an158-full{font-size:14.5px;line-height:1.6}
+.an158-full h4{margin:14px 0 4px;font-size:15px}
+.an158-full ul{margin:4px 0 8px;padding-left:20px}
+.an158-chat{display:grid;gap:10px;margin:12px 0;max-height:56vh;overflow:auto;padding:4px 2px}
+.an158-b{max-width:86%;padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}
+.an158-b.u{justify-self:end;background:var(--grad,#4f46e5);color:#fff;border-bottom-right-radius:5px}
+.an158-b.a{justify-self:start;background:#f1f5f9;color:var(--text);border-bottom-left-radius:5px}
+.an158-b.a ul{margin:4px 0;padding-left:18px}
+.an158-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.an158-chips button{border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.an158-form{display:flex;gap:8px;position:sticky;bottom:0;background:#fff;padding-top:6px}
+.an158-form textarea{flex:1;min-height:46px;max-height:140px;resize:vertical;border:1px solid var(--border);border-radius:14px;padding:11px 12px;font:inherit;font-size:16px}
+.an158-form .btn{flex:0 0 auto;min-width:64px}
+.an158-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.an158-typing{font-size:13px;color:var(--muted);font-style:italic}
+@media(max-width:560px){.an158-b{max-width:94%}.an158-chat{max-height:none}}
+</style>
+<script>
+/* v158 — Análise com IA.
+   • Todos os NÚMEROS (projeção, parceladas, totais) são calculados pelo app, com as funções já existentes.
+   • A IA só interpreta e escreve o texto. Ela recebe apenas totais agrupados (grupos, categorias, faturas, metas),
+     sem lançamentos individuais nem nomes de estabelecimentos.
+   • A chamada passa pelo Worker (a chave do Gemini fica lá como secret). O app se identifica com o login do Firebase.
+   • Resumo fica salvo por mês (sincronizado). O chat fica salvo só neste aparelho. */
+(function(){
+  const KEEP=6;
+  const brl=v=>money(v);
+  const curMonth=()=>monthKeyFromDate(new Date());
+  const shortMonth=k=>{if(!k)return '—';const[y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+'/'+y;};
+  const workerUrl=()=>String(db.settings?.aiWorkerUrl||'').trim().replace(/\/+$/,'');
+  const cache=()=>{if(!db.settings.aiSummaries||typeof db.settings.aiSummaries!=='object')db.settings.aiSummaries={};return db.settings.aiSummaries;};
+
+  // ---------- Números calculados pelo app ----------
+  function monthTotals(k){
+    const rows=summaryMonthlyData(k).rows.filter(t=>!t.transfer&&!t.virtualCardStatement);
+    const s=tp=>rows.filter(t=>t.type===tp).reduce((a,t)=>a+Number(t.value||0),0);
+    return {income:s('receita'),expense:s('despesa'),rows};
+  }
+  function installments(month){
+    const list=(db.recurrences||[]).filter(r=>r&&!isRecurring(r)&&r.type!=='receita').map(r=>{
+      const x=recRemaining(r);if(!x||!x.left)return null;
+      const lastTx=db.transactions.find(t=>t.recurrenceId===r.id&&Number(t.installment)===Number(r.count));
+      const lastDate=lastTx?txCashDate(lastTx):recOccurrenceDate(r,r.count);
+      return {value:Number(r.value)||0,left:x.left,remaining:x.value,lastMonth:monthKey(lastDate)};
+    }).filter(Boolean);
+    const in3=shiftStatementMonth(month,3);
+    const ending=list.filter(x=>x.lastMonth>=month&&x.lastMonth<=in3);
+    return {count:list.length,monthly:list.reduce((s,x)=>s+x.value,0),remaining:list.reduce((s,x)=>s+x.remaining,0),
+      lastMonth:list.reduce((m,x)=>x.lastMonth>m?x.lastMonth:m,''),
+      ending:ending.map(x=>({termina:x.lastMonth,valorMensal:x.value})).sort((a,b)=>a.termina.localeCompare(b.termina))};
+  }
+  function projection(month){const t=monthTotals(month);return t.income-t.expense;}
+  window.aiNumbers=function(month){return {projection:projection(month),inst:installments(month)};};
+
+  // Contexto enviado para a IA: só totais agrupados.
+  function context(month){
+    const prev=[1,2,3].map(i=>shiftStatementMonth(month,-i));
+    const avg=f=>prev.reduce((s,k)=>s+f(k),0)/prev.length;
+    const t=monthTotals(month);
+    const income=budgetIncome(month);
+    const sp=budgetSpending(month);const spPrev=prev.map(k=>budgetSpending(k));
+    const grupos=budgetGroups().map(g=>({grupo:g.name,metaPercentual:budgetPercent(g.key),planejado:+(income*budgetPercent(g.key)/100).toFixed(2),
+      gastoMes:+(sp[g.key]?.total||0).toFixed(2),pagoMes:+(sp[g.key]?.confirmed||0).toFixed(2),
+      mediaUltimos3Meses:+(spPrev.reduce((s,x)=>s+(x[g.key]?.total||0),0)/3).toFixed(2)}));
+    const semGrupo=+(sp['']?.total||0).toFixed(2);
+    const catSum=k=>{const o={};monthTotals(k).rows.filter(x=>x.type==='despesa').forEach(x=>{const n=catName(x.categoryId);o[n]=(o[n]||0)+Number(x.value||0);});return o;};
+    const cNow=catSum(month),cPrev=prev.map(catSum);
+    const categorias=Object.entries(cNow).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([n,v])=>({categoria:n,gastoMes:+v.toFixed(2),mediaUltimos3Meses:+(cPrev.reduce((s,o)=>s+(o[n]||0),0)/3).toFixed(2)}));
+    const faturas=db.cards.map(c=>{const cyc=shiftStatementMonth(month,-cardDueOffset(c));const v=cardStatementTotal(c.id,cyc);return v>0?{cartao:c.name,valor:+v.toFixed(2),vence:cardStatementDueDate(c,cyc),paga:invoiceIsPaid(c.id,cyc),limite:Number(c.limit)||0}:null;}).filter(Boolean);
+    const metas=(db.goals||[]).filter(g=>g&&!g.done).sort((a,b)=>(a.order??0)-(b.order??0)).map((g,i)=>({prioridade:i+1,meta:g.name,objetivo:Number(g.target)||0,guardado:+goalAllocated(g).toFixed(2),prazo:g.deadline||null,guardadoNoMes:+(g.deposits||[]).filter(d=>monthKey(d.date)===month).reduce((s,d)=>s+Number(d.value||0),0).toFixed(2)}));
+    const historico=[...prev].reverse().concat(month).map(k=>{const x=monthTotals(k);return {mes:k,receitas:+x.income.toFixed(2),despesas:+x.expense.toFixed(2),saldo:+(x.income-x.expense).toFixed(2)};});
+    const pend=t.rows.filter(x=>x.type==='despesa'&&!txIsPaid(x)).reduce((s,x)=>s+Number(x.value||0),0);
+    const now=new Date();const[y,m]=month.split('-').map(Number);
+    return {mesAnalisado:month,hoje:localDateKey(),diaDoMes:month===curMonth()?now.getDate():null,diasNoMes:new Date(y,m,0).getDate(),
+      receitasMes:+t.income.toFixed(2),despesasMes:+t.expense.toFixed(2),projecaoFimDoMes:+(t.income-t.expense).toFixed(2),
+      despesasAindaAPagar:+pend.toFixed(2),receitaBaseOrcamento:+income.toFixed(2),
+      grupos,despesasSemGrupo:semGrupo,categorias,faturas,metas,parceladas:installments(month),historico};
+  }
+
+  // ---------- Chamada ao Worker ----------
+  async function call(path,payload){
+    const url=workerUrl();
+    if(!url)throw new Error('Informe o endereço do Worker em Configurações › Análise com IA.');
+    if(typeof cloudUser==='undefined'||!cloudUser)throw new Error('Entre na sua conta para usar a análise.');
+    const token=await cloudUser.getIdToken();
+    const r=await fetch(url+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload)});
+    const txt=await r.text();let d;try{d=JSON.parse(txt);}catch(e){d={erro:txt};}
+    if(!r.ok||d.erro)throw new Error(d.erro||('Falha '+r.status));
+    return d;
+  }
+  async function storeSummary(month,data){
+    const c=cache();c[month]={...(c[month]||{}),...data,at:Date.now()};
+    Object.keys(c).sort().reverse().slice(KEEP).forEach(k=>delete c[k]);
+    await save();
+  }
+
+  // ---------- Texto simples → HTML ----------
+  function md(s){
+    const lines=esc(String(s||'')).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\n/);
+    let out='',ul=false;
+    for(const l0 of lines){const l=l0.trim();
+      if(/^[-•*]\s+/.test(l)){if(!ul){out+='<ul>';ul=true;}out+='<li>'+l.replace(/^[-•*]\s+/,'')+'</li>';continue;}
+      if(ul){out+='</ul>';ul=false;}
+      if(/^#{1,4}\s+/.test(l))out+='<h4>'+l.replace(/^#{1,4}\s+/,'')+'</h4>';
+      else if(l)out+='<p style="margin:4px 0">'+l+'</p>';
+    }
+    return out+(ul?'</ul>':'');
+  }
+
+  // ---------- Card no Resumo ----------
+  let busy=false;const autoTried=new Set();
+  const ST={ok:['ok','🟢 Mês sob controle'],atencao:['atencao','🟡 Atenção'],risco:['risco','🔴 Risco']};
+  function cardHtml(month){
+    const n=aiNumbers(month),s=cache()[month],p=n.projection,i=n.inst;
+    let st=s?.status&&ST[s.status]?s.status:null;
+    if(p<0)st='risco';
+    const head=`<div class="ai158-h"><b>🤖 Análise IA</b>${st?`<span class="ai158-st ${ST[st][0]}">${ST[st][1]}</span>`:''}<button type="button" class="ai158-rf" title="Atualizar análise" ${busy?'disabled':''} onclick="aiRefreshSummary()">${busy?'⏳':'↻'}</button></div>`;
+    let body;
+    if(busy)body='<div class="ai158-msg">Gerando análise…</div>';
+    else if(!workerUrl())body='<div class="ai158-msg">Para ativar, informe o endereço do Worker em <a onclick="go(\'settings\')" style="color:var(--primary);font-weight:700;cursor:pointer">Configurações › Análise com IA</a>.</div>';
+    else if(s?.erro&&!s.atencao)body=`<div class="ai158-msg">⚠ ${esc(s.erro)}</div>`;
+    else if(s?.atencao)body=`<div class="ai158-lines"><div><span>⚠️</span><span>${esc(s.atencao)}</span></div><div><span>✅</span><span>${esc(s.positivo||'')}</span></div><div><span>👉</span><span>${esc(s.acao||'')}</span></div></div>`;
+    else body='<div class="ai158-msg">Toque em ↻ para gerar a análise do mês.</div>';
+    const nums=`<div class="ai158-nums"><div>📈 <b>Projeção:</b> fecha o mês com <b class="${p<0?'neg':'pos'}">${p<0?'− ':'+'}${brl(Math.abs(p))}</b></div>
+      <div>🔢 <b>Parceladas:</b> ${i.count?`<b>${i.count}</b> · <b>${brl(i.monthly)}</b>/mês · até <b>${shortMonth(i.lastMonth)}</b>`:'nenhuma ativa'}</div></div>`;
+    const when=s?.at?new Date(s.at):null;
+    const foot=`<div class="ai158-foot"><span>${when?'↻ atualizado '+(localDateKey(when)===localDateKey()?'hoje às '+when.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'em '+when.toLocaleDateString('pt-BR')):'Ainda não gerado'}</span><a onclick="go('analysis')">Ver análise completa →</a></div>`;
+    return `<div class="ai158" id="ai158Card">${head}${body}${nums}${foot}</div>`;
+  }
+  function paintCard(){const el=document.getElementById('ai158Card');if(el&&page==='dashboard'){const w=document.createElement('div');w.innerHTML=cardHtml(selectedMonthKey());el.replaceWith(w.firstElementChild);}}
+  window.aiRefreshSummary=async function(){
+    if(busy)return;const month=selectedMonthKey();busy=true;paintCard();
+    try{const d=await call('/ia/resumo',{contexto:context(month)});
+      await storeSummary(month,{status:d.status,atencao:d.atencao,positivo:d.positivo,acao:d.acao,erro:''});}
+    catch(e){const c=cache();c[month]={...(c[month]||{}),erro:e.message};toast('Análise: '+e.message);}
+    finally{busy=false;paintCard();}
+  };
+  const oD=dashboard;
+  dashboard=function(){
+    oD.apply(this,arguments);
+    try{
+      const month=selectedMonthKey();const host=document.querySelector('#content .summary-page');if(!host)return;
+      const kpis=host.querySelector('.sum114');const w=document.createElement('div');w.innerHTML=cardHtml(month);
+      if(kpis)kpis.after(w.firstElementChild);else host.appendChild(w.firstElementChild);
+      const v=host.querySelector('.sum114-ver');if(v)v.textContent='Ricas Finanças v158';
+      // Atualiza sozinho na virada do mês (uma vez por sessão, só no mês atual).
+      if(month===curMonth()&&workerUrl()&&!cache()[month]?.atencao&&!autoTried.has(month)&&typeof storageConnected==='function'&&storageConnected()){
+        autoTried.add(month);setTimeout(aiRefreshSummary,400);
+      }
+    }catch(e){console.warn('v158:',e);}
+  };
+
+  // ---------- Tela "Análise" ----------
+  let fullBusy=false,chatBusy=false;
+  const chatKey=()=>'rf_ai_chat_'+(typeof cloudUser!=='undefined'&&cloudUser?cloudUser.uid:'local');
+  const loadChat=()=>{try{return JSON.parse(localStorage.getItem(chatKey())||'[]');}catch(e){return [];}};
+  const saveChat=h=>{try{localStorage.setItem(chatKey(),JSON.stringify(h.slice(-40)));}catch(e){}};
+  const QUICK=['Quanto ainda posso gastar em Prazeres este mês?','Onde estou gastando acima da média?','Em quanto tempo alcanço minha 1ª meta?','Quando as parcelas vão aliviar meu orçamento?','O que cortar para fechar o mês melhor?'];
+  function analysis(){
+    document.getElementById('topActions').innerHTML='';
+    const month=selectedMonthKey(),s=cache()[month],h=loadChat();
+    const full=fullBusy?'<div class="ai158-msg">Gerando análise completa…</div>'
+      :!workerUrl()?'<div class="ai158-msg">Informe o endereço do Worker em <a onclick="go(\'settings\')" style="color:var(--primary);font-weight:700;cursor:pointer">Configurações › Análise com IA</a>.</div>'
+      :s?.full?`<div class="an158-full">${md(s.full)}</div><div class="ai158-foot"><span>Gerada em ${new Date(s.fullAt||s.at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</span></div>`
+      :'<div class="ai158-msg">Toque em <b>Gerar análise</b> para ver o mês em detalhe.</div>';
+    document.getElementById('content').innerHTML=`${monthNav()}
+      <div class="card"><div class="an158-tools"><h2 style="margin:0">📊 Análise de ${monthLabel(month)}</h2><button class="btn primary" ${fullBusy?'disabled':''} onclick="aiFullAnalysis()">${s?.full?'↻ Atualizar análise':'✨ Gerar análise'}</button></div>
+        <div style="margin-top:10px">${full}</div></div>
+      <div class="card section"><div class="an158-tools"><h2 style="margin:0">💬 Pergunte à IA</h2>${h.length?'<button class="btn" onclick="aiClearChat()">🗑️ Limpar conversa</button>':''}</div>
+        <p class="muted" style="margin:6px 0 0;font-size:12.5px">Ela responde com base nos seus números de ${monthLabel(month)}. A conversa fica salva só neste aparelho.</p>
+        <div class="an158-chat" id="an158Chat">${h.map(m=>`<div class="an158-b ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.text):md(m.text)}</div>`).join('')}${chatBusy?'<div class="an158-typing">IA escrevendo…</div>':''}</div>
+        ${h.length?'':`<div class="an158-chips">${QUICK.map(q=>`<button type="button" onclick="aiAsk(${esc(JSON.stringify(q))})">${esc(q)}</button>`).join('')}</div>`}
+        <form class="an158-form" onsubmit="event.preventDefault();aiAsk(this.q.value)"><textarea name="q" placeholder="Digite sua pergunta…" ${chatBusy?'disabled':''} onkeydown="if(event.key==='Enter'&&!event.shiftKey&&window.innerWidth>760){event.preventDefault();this.form.requestSubmit();}"></textarea><button class="btn primary" ${chatBusy?'disabled':''}>Enviar</button></form>
+      </div>`;
+    const c=document.getElementById('an158Chat');if(c)c.scrollTop=c.scrollHeight;
+  }
+  window.aiFullAnalysis=async function(){
+    if(fullBusy)return;const month=selectedMonthKey();fullBusy=true;analysis();
+    try{const d=await call('/ia/analise',{contexto:context(month)});await storeSummary(month,{full:d.texto,fullAt:Date.now()});}
+    catch(e){toast('Análise: '+e.message);}
+    finally{fullBusy=false;if(page==='analysis')analysis();}
+  };
+  window.aiAsk=async function(q){
+    q=String(q||'').trim();if(!q||chatBusy)return;
+    const h=loadChat();h.push({role:'user',text:q});saveChat(h);chatBusy=true;analysis();
+    try{const d=await call('/ia/chat',{contexto:context(selectedMonthKey()),mensagens:h.slice(-12)});h.push({role:'model',text:d.texto});}
+    catch(e){h.push({role:'model',text:'⚠ '+e.message});}
+    finally{saveChat(h);chatBusy=false;if(page==='analysis')analysis();}
+  };
+  window.aiClearChat=function(){if(confirm('Apagar a conversa deste aparelho?')){saveChat([]);analysis();}};
+
+  // Menu: "Análise" logo após "Relatórios"
+  const ri=navItems.findIndex(x=>x[0]==='reports');
+  navItems.splice(ri>=0?ri+1:navItems.length,0,['analysis','🤖','Análise']);
+  const oGo=go;
+  go=function(target){
+    if(target==='analysis'){page='analysis';const t=document.getElementById('title');if(t)t.innerHTML='<span class="page-icon">🤖</span><span>Análise</span>';renderNav();renderMobileDrawer();return analysis();}
+    return oGo.apply(this,arguments);
+  };
+
+  // ---------- Configurações ----------
+  const oS=settings;
+  settings=function(){
+    oS.apply(this,arguments);
+    const p=document.createElement('div');p.className='card section';
+    p.innerHTML=`<h2>🤖 Análise com IA</h2><p class="muted">Endereço do seu Worker da Cloudflare (o mesmo usado pelo Atalho). A chave do Gemini fica guardada no Worker, nunca aqui.</p>
+      <form class="form" onsubmit="aiSaveWorker(event)"><label>Endereço do Worker<input name="url" type="url" required placeholder="https://ricas-financas.seu-usuario.workers.dev" value="${esc(db.settings.aiWorkerUrl||'')}"></label>
+      <div class="actions"><button class="btn primary">Salvar</button><button type="button" class="btn" onclick="aiTestWorker()">Testar conexão</button></div></form>`;
+    const c=document.getElementById('content');const first=c.querySelector(':scope > .card');first?first.after(p):c.prepend(p);
+  };
+  window.aiSaveWorker=async function(e){e.preventDefault();db.settings.aiWorkerUrl=String(new FormData(e.target).get('url')||'').trim().replace(/\/+$/,'');await save();toast('Endereço salvo.');};
+  window.aiTestWorker=async function(){try{const d=await call('/ia/teste',{});toast('✓ '+(d.mensagem||'Conexão OK'));}catch(e){toast('⚠ '+e.message);}};
 })();
 </script>
 </body>
+
 </html>
