@@ -7321,7 +7321,7 @@ tr.paid-row{border-left:0!important}
     const c=document.getElementById('content');const first=c.querySelector(':scope > .card');first?first.after(p):c.prepend(p);
   };
   window.aiSaveWorker=async function(e){e.preventDefault();db.settings.aiWorkerUrl=String(new FormData(e.target).get('url')||'').trim().replace(/\/+$/,'');await save();toast('Endereço salvo.');};
-  window.aiTestWorker=async function(){try{const d=await call('/ia/teste',{});toast('✓ '+(d.mensagem||'Conexão OK'));}catch(e){toast('⚠ '+e.message);}};
+  window.aiTestWorker=async function(){const f=document.querySelector('#content input[name="url"]');const v=String(f?.value||'').trim().replace(/\/+$/,'');if(v&&v!==db.settings.aiWorkerUrl){db.settings.aiWorkerUrl=v;await save();}try{const d=await call('/ia/teste',{});toast('✓ '+(d.mensagem||'Conexão OK'));}catch(e){toast('⚠ '+e.message);}};
 })();
 </script>
 </body>
