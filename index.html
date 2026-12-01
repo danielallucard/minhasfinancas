@@ -3252,7 +3252,7 @@ function dashboard(){
         ${accL.length?accL.map(x=>`<div class="s117-row"><span>${esc(x.name)}</span><span class="s117-v">${money(x.value)}${tag(x.open)}</span></div>`).join(''):'<div class="s117-empty">Nenhuma despesa em conta neste mês.</div>'}
       </div>`;
     })()}
-    <div class="sum114-ver">Ricas Finanças v159</div>
+    <div class="sum114-ver">Ricas Finanças v160</div>
   </div>`;
 }
 function filterSummaryCategory(categoryId){
@@ -5598,7 +5598,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#a5b4fc!import
       // gráficos logo abaixo dos 3 cartões principais
       const kpis=host.querySelector('.sum114');
       (kpis||ver).after(...box.childNodes);
-      if(ver)ver.textContent='Ricas Finanças v159';
+      if(ver)ver.textContent='Ricas Finanças v160';
     }catch(e){console.warn('v141:',e);}
   };
 })();
@@ -7014,7 +7014,7 @@ tr.paid-row{border-left:0!important}
     const after=document.querySelector('#content .cl152-bar')||document.querySelector('#content .month-nav');
     if(after)after.insertAdjacentHTML('afterend',html);else document.getElementById('content').insertAdjacentHTML('afterbegin',html);
   }
-  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);try{addBar();const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v159';}catch(e){console.warn('v156:',e);}};
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);try{addBar();const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v160';}catch(e){console.warn('v156:',e);}};
   const oT=transactions;transactions=function(){oT.apply(this,arguments);try{addBar();}catch(e){console.warn('v156:',e);}};
   // Item no menu, logo abaixo de "A classificar"
   const i=navItems.findIndex(x=>x[0]==='classify');
@@ -7079,7 +7079,7 @@ tr.paid-row{border-left:0!important}
       if(list&&items.length>1)list.insertAdjacentHTML('beforebegin','<div class="cl157-head"><button type="button" class="btn danger" onclick="classifyDeleteAll()">🗑️ Excluir todos</button></div>');
     }catch(e){console.warn('v157:',e);}
   };
-  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v159';};
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v160';};
 })();
 </script>
 <!-- ===== v158 — Ajustes do cartão + Análise com IA (card no Resumo e tela "Análise" com chat) ===== -->
@@ -7161,8 +7161,15 @@ tr.paid-row{border-left:0!important}
       lastMonth:list.reduce((m,x)=>x.lastMonth>m?x.lastMonth:m,''),
       ending:ending.map(x=>({termina:x.lastMonth,valorMensal:x.value})).sort((a,b)=>a.termina.localeCompare(b.termina))};
   }
+  // v160 — Recorrentes ativas (mesma regra da tela Automatizações: encerradas não entram).
+  function recurrings(){
+    const act=(db.recurrences||[]).filter(r=>isRecurring(r)&&r.endIdx==null);
+    const d=act.filter(r=>r.type!=='receita'),c=act.filter(r=>r.type==='receita');
+    const sum=a=>a.reduce((s,r)=>s+(Number(r.value)||0),0);
+    return {count:d.length,monthly:sum(d),incomeCount:c.length,incomeMonthly:sum(c)};
+  }
   function projection(month){const t=monthTotals(month);return t.income-t.expense;}
-  window.aiNumbers=function(month){return {projection:projection(month),inst:installments(month)};};
+  window.aiNumbers=function(month){return {projection:projection(month),inst:installments(month),rec:recurrings()};};
 
   // Contexto enviado para a IA: só totais agrupados.
   function context(month){
@@ -7186,7 +7193,8 @@ tr.paid-row{border-left:0!important}
     return {mesAnalisado:month,hoje:localDateKey(),diaDoMes:month===curMonth()?now.getDate():null,diasNoMes:new Date(y,m,0).getDate(),
       receitasMes:+t.income.toFixed(2),despesasMes:+t.expense.toFixed(2),projecaoFimDoMes:+(t.income-t.expense).toFixed(2),
       despesasAindaAPagar:+pend.toFixed(2),receitaBaseOrcamento:+income.toFixed(2),
-      grupos,despesasSemGrupo:semGrupo,categorias,faturas,metas,parceladas:installments(month),historico};
+      grupos,despesasSemGrupo:semGrupo,categorias,faturas,metas,parceladas:installments(month),
+      recorrentes:(()=>{const x=recurrings();return {despesasAtivas:x.count,despesaMensal:+x.monthly.toFixed(2),receitasAtivas:x.incomeCount,receitaMensal:+x.incomeMonthly.toFixed(2)};})(),historico};
   }
 
   // ---------- Chamada ao Worker ----------
@@ -7223,7 +7231,7 @@ tr.paid-row{border-left:0!important}
   let busy=false;const autoTried=new Set();
   const ST={ok:['ok','🟢 Mês sob controle'],atencao:['atencao','🟡 Atenção'],risco:['risco','🔴 Risco']};
   function cardHtml(month){
-    const n=aiNumbers(month),s=cache()[month],p=n.projection,i=n.inst;
+    const n=aiNumbers(month),s=cache()[month],p=n.projection,i=n.inst,rc=n.rec;
     let st=s?.status&&ST[s.status]?s.status:null;
     if(p<0)st='risco';
     const head=`<div class="ai158-h"><b>🤖 Análise IA</b>${st?`<span class="ai158-st ${ST[st][0]}">${ST[st][1]}</span>`:''}<button type="button" class="ai158-rf" title="Atualizar análise" ${busy?'disabled':''} onclick="aiRefreshSummary()">${busy?'⏳':'↻'}</button></div>`;
@@ -7234,7 +7242,8 @@ tr.paid-row{border-left:0!important}
     else if(s?.atencao)body=`<div class="ai158-lines"><div><span>⚠️</span><span>${esc(s.atencao)}</span></div><div><span>✅</span><span>${esc(s.positivo||'')}</span></div><div><span>👉</span><span>${esc(s.acao||'')}</span></div></div>`;
     else body='<div class="ai158-msg">Toque em ↻ para gerar a análise do mês.</div>';
     const nums=`<div class="ai158-nums"><div>📈 <b>Projeção:</b> fecha o mês com <b class="${p<0?'neg':'pos'}">${p<0?'− ':'+'}${brl(Math.abs(p))}</b></div>
-      <div>🔢 <b>Parceladas:</b> ${i.count?`<b>${i.count}</b> · <b>${brl(i.monthly)}</b>/mês · até <b>${shortMonth(i.lastMonth)}</b>`:'nenhuma ativa'}</div></div>`;
+      <div>🔢 <b>Parceladas:</b> ${i.count?`<b>${i.count}</b> · <b>${brl(i.monthly)}</b>/mês · até <b>${shortMonth(i.lastMonth)}</b>`:'nenhuma ativa'}</div>
+      <div>🔁 <b>Recorrentes:</b> ${rc.count?`<b>${rc.count}</b> · <b>${brl(rc.monthly)}</b>/mês`:'nenhuma ativa'}${rc.incomeCount?` <span style="color:var(--muted)">· receitas <b class="pos">${brl(rc.incomeMonthly)}</b></span>`:''}</div></div>`;
     const when=s?.at?new Date(s.at):null;
     const foot=`<div class="ai158-foot"><span>${when?'↻ atualizado '+(localDateKey(when)===localDateKey()?'hoje às '+when.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'em '+when.toLocaleDateString('pt-BR')):'Ainda não gerado'}</span><a onclick="go('analysis')">Ver análise completa →</a></div>`;
     return `<div class="ai158" id="ai158Card">${head}${body}${nums}${foot}</div>`;
@@ -7254,7 +7263,7 @@ tr.paid-row{border-left:0!important}
       const month=selectedMonthKey();const host=document.querySelector('#content .summary-page');if(!host)return;
       const kpis=host.querySelector('.sum114');const w=document.createElement('div');w.innerHTML=cardHtml(month);
       if(kpis)kpis.after(w.firstElementChild);else host.appendChild(w.firstElementChild);
-      const v=host.querySelector('.sum114-ver');if(v)v.textContent='Ricas Finanças v159';
+      const v=host.querySelector('.sum114-ver');if(v)v.textContent='Ricas Finanças v160';
       // Atualiza sozinho na virada do mês (uma vez por sessão, só no mês atual).
       if(month===curMonth()&&workerUrl()&&!cache()[month]?.atencao&&!autoTried.has(month)&&typeof storageConnected==='function'&&storageConnected()){
         autoTried.add(month);setTimeout(aiRefreshSummary,400);
