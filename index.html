@@ -1675,6 +1675,10 @@ function databaseStatus(){
 }
 normalizeOrders();
 db.accounts.forEach(a=>{if(typeof a.showInSummary!=='boolean')a.showInSummary=true});
+function txIsPlus(t){const v=Number(t?.value)||0;return t?.type==='receita'?v>=0:v<0;}
+function txSignedMoney(t){return (txIsPlus(t)?'+ ':'− ')+money(Math.abs(Number(t?.value)||0));}
+function txValClass(t){const v=Number(t?.value)||0;return t?.type==='receita'?(v<0?'red':'blue'):(v<0?'green':'red');}
+function txSignedPdf(t){return (txIsPlus(t)?'+ ':'- ')+pdfMoney(Math.abs(Number(t?.value)||0));}
 function money(v){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v)||0)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function uid(){return Date.now()+Math.floor(Math.random()*1000)}
@@ -1874,7 +1878,7 @@ function openCardStatement(cardId,m){
    <div class="invoice-head"><div><span class="pill">💳 ${esc(c.brand||'Cartão')}</span><h2>${esc(c.name)}</h2><div class="muted">Fecha dia ${c.close||'—'} · Vence dia ${c.due||'—'}</div></div><div class="invoice-total"><span>Total da fatura</span><b>${money(total)}</b><small>Confirmadas + pendentes</small></div></div>
    <div class="grid g4 invoice-metrics"><div class="card metric"><div class="label">Principal</div><div class="value red">${money(sum(rows.filter(t=>(t.cardHolder||'principal')==='principal')))}</div></div><div class="card metric"><div class="label">${esc(c.additionalName||'Adicional')}</div><div class="value red">${money(sum(rows.filter(t=>t.cardHolder==='additional')))}</div></div><div class="card metric"><div class="label">Confirmado</div><div class="value blue">${money(confirmed)}</div></div><div class="card metric"><div class="label">Pendente</div><div class="value red">${money(pending)}</div></div></div>
    ${rows.length?`<div class="invoice-note"><b>${rows.length} despesa(s) no ciclo.</b> Os valores entram na fatura mesmo quando ainda estão pendentes. Use a caixa de seleção na coluna <b>Status</b> para confirmar cada despesa.${pending>0?`<div class="invoice-bulk"><button class="btn primary" onclick="confirmAllInvoice('${c.id}','${m}')">✓ Confirmar todas as ${rows.filter(t=>t.confirmed!==true).length} pendentes</button></div>`:''}</div>`:''}
-   <div class="table-wrap invoice-table-wrap"><table class="table invoice-table"><tr><th>Data</th><th>Descrição</th><th>Titular</th><th>Categoria</th><th>Grupo</th><th>Valor</th><th>Status</th><th>Ações</th></tr>${rows.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}${merchantLabel(t)?`<br><span class="invoice-merchant">${esc(merchantLabel(t))}</span>`:''}</td><td>${esc(cardHolderLabel(t))}</td><td>${esc(catName(t.categoryId))}</td><td>${esc(txGroupName(t))}</td><td class="red">− ${money(t.value)}</td><td class="invoice-status-cell"><label class="invoice-confirm"><input type="checkbox" class="confirm-check" ${t.confirmed?'checked':''} onchange="toggleInvoiceConfirmed(${t.id},'${c.id}','${m}')"><span>${t.confirmed?'Confirmada':'Pendente'}</span></label></td><td class="invoice-actions-cell"><button class="btn" onclick="closeModal();openTx(${t.id})">Editar</button><button class="btn danger" onclick="closeModal();deleteTransaction(${t.id})">Excluir</button></td></tr>`).join('')||`<tr><td colspan="8" class="empty"><b>Nenhuma despesa nesta fatura.</b><br><span class="muted">Use as setas acima para consultar outro ciclo. Compras feitas após o fechamento aparecem na fatura do mês seguinte.</span></td></tr>`}</table></div></div>`);enhanceResponsiveTables(modalBody);
+   <div class="table-wrap invoice-table-wrap"><table class="table invoice-table"><tr><th>Data</th><th>Descrição</th><th>Titular</th><th>Categoria</th><th>Grupo</th><th>Valor</th><th>Status</th><th>Ações</th></tr>${rows.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}${merchantLabel(t)?`<br><span class="invoice-merchant">${esc(merchantLabel(t))}</span>`:''}</td><td>${esc(cardHolderLabel(t))}</td><td>${esc(catName(t.categoryId))}</td><td>${esc(txGroupName(t))}</td><td class="${txValClass(t)}">${txSignedMoney(t)}</td><td class="invoice-status-cell"><label class="invoice-confirm"><input type="checkbox" class="confirm-check" ${t.confirmed?'checked':''} onchange="toggleInvoiceConfirmed(${t.id},'${c.id}','${m}')"><span>${t.confirmed?'Confirmada':'Pendente'}</span></label></td><td class="invoice-actions-cell"><button class="btn" onclick="closeModal();openTx(${t.id})">Editar</button><button class="btn danger" onclick="closeModal();deleteTransaction(${t.id})">Excluir</button></td></tr>`).join('')||`<tr><td colspan="8" class="empty"><b>Nenhuma despesa nesta fatura.</b><br><span class="muted">Use as setas acima para consultar outro ciclo. Compras feitas após o fechamento aparecem na fatura do mês seguinte.</span></td></tr>`}</table></div></div>`);enhanceResponsiveTables(modalBody);
 }
 // Confirma/desconfirma uma despesa sem fechar a fatura: o modal é redesenhado na mesma posição.
 function toggleInvoiceConfirmed(id,cardId,statementMonth){
@@ -2705,7 +2709,7 @@ function renderReport(){
   const inc=rows.filter(t=>t.type==='receita').reduce((s,t)=>s+Number(t.value||0),0),exp=rows.filter(t=>t.type==='despesa').reduce((s,t)=>s+Number(t.value||0),0);
   const byCat={};rows.filter(t=>t.type==='despesa').forEach(t=>{const key=t.transfer?'__inv':t.categoryId;byCat[key]=(byCat[key]||0)+Number(t.value||0);});
   const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]),max=Math.max(...cats.map(x=>x[1]),1);
-  const bars=cats.map(([id,v])=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between"><span><span class="cat-dot" style="background:${id==='__inv'?'#22c55e':categoryColor(id)}"></span><span class="category-icon">${id==='__inv'?'📈':esc(categoryIcon(id))}</span>${id==='__inv'?'Aportes em investimentos':esc(catName(id))}</span><b>${money(v)}</b></div><div class="progress"><i style="width:${v/max*100}%"></i></div></div>`).join('');
+  const bars=cats.map(([id,v])=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between"><span><span class="cat-dot" style="background:${id==='__inv'?'#22c55e':categoryColor(id)}"></span><span class="category-icon">${id==='__inv'?'📈':esc(categoryIcon(id))}</span>${id==='__inv'?'Aportes em investimentos':esc(catName(id))}</span><b class="${v<0?'green':''}">${v<0?'− '+money(-v):money(v)}</b></div><div class="progress"><i style="width:${Math.max(0,v)/max*100}%"></i></div></div>`).join('');
   const byMonth={};rows.forEach(t=>{const k=txCashMonth(t);if(!byMonth[k])byMonth[k]={r:0,d:0};byMonth[k][t.type==='receita'?'r':'d']+=Number(t.value||0)});
   const trend=Object.entries(byMonth).sort().map(([k,v])=>`<tr><td>${monthLabel(k)}</td><td class="blue">${money(v.r)}</td><td class="red">${money(v.d)}</td><td>${money(v.r-v.d)}</td></tr>`).join('');
   const gfNote=gf!=='all'?`<div class="card section group-filter-note" style="border-left:4px solid ${budgetGroupDef(gf)?.color||'#9ca3af'}"><b>Filtro de grupo ativo: ${esc(groupFilterLabel(gf))}</b><div class="muted">Somente despesas desse grupo${gf==='investimentos'?' (incluindo transferências para contas de investimentos)':''}. Receitas não pertencem a grupos e ficam fora deste filtro.</div></div>`:'';
@@ -2740,9 +2744,9 @@ ${sec.evolution?`<div class="card section"><h2>Evolução por mês</h2><div clas
     const monthCats={};
     monthRows.filter(t=>t.type==='despesa').forEach(t=>monthCats[t.categoryId]=(monthCats[t.categoryId]||0)+Number(t.value||0));
     const catHtml=Object.entries(monthCats).sort((a,b)=>b[1]-a[1]).map(([id,val])=>`<span class="pill" style="margin:3px 5px 3px 0"><span class="cat-dot" style="background:${categoryColor(id)}"></span><span class="category-icon">${esc(categoryIcon(id))}</span>${esc(catName(id))}: ${money(val)}</span>`).join('');
-    return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${monthLabel(k)}</h3><div class="grid g3" style="margin-bottom:12px"><div class="metric"><div class="label">Receitas</div><div class="value blue">${money(v.r)}</div></div><div class="metric"><div class="label">Despesas</div><div class="value red">${money(v.d)}</div></div><div class="metric"><div class="label">Saldo mensal</div><div class="value ${(v.r-v.d)<0?'red':'blue'}">${(v.r-v.d)<0?'− ':''}${money(Math.abs(v.r-v.d))}</div></div></div>${catHtml?`<div style="margin-bottom:10px"><div class="muted" style="margin-bottom:5px">Despesas por classificação</div>${catHtml}</div>`:''}<div class="table-wrap"><table class="table"><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th>Grupo</th><th>Origem</th><th>Tipo</th><th>Valor</th><th>Status</th></tr>${monthRows.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}</td><td>${esc(txAccountLabel(t))}</td><td><span class="category-icon">${esc(categoryIcon(t.categoryId))}</span>${esc(catName(t.categoryId))}</td><td>${esc(txGroupName(t))}</td><td>${esc(txAutomationLabel(t))}</td><td>${t.type==='receita'?'Receita':'Despesa'}</td><td class="${t.type==='receita'?'blue':'red'}">${t.type==='receita'?'+':'−'} ${money(t.value)}</td><td>${t.confirmed?'Confirmada':'Pendente'}</td></tr>`).join('')||'<tr><td colspan="7">Sem movimentações.</td></tr>'}</table></div></div>`;
+    return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${monthLabel(k)}</h3><div class="grid g3" style="margin-bottom:12px"><div class="metric"><div class="label">Receitas</div><div class="value blue">${money(v.r)}</div></div><div class="metric"><div class="label">Despesas</div><div class="value red">${money(v.d)}</div></div><div class="metric"><div class="label">Saldo mensal</div><div class="value ${(v.r-v.d)<0?'red':'blue'}">${(v.r-v.d)<0?'− ':''}${money(Math.abs(v.r-v.d))}</div></div></div>${catHtml?`<div style="margin-bottom:10px"><div class="muted" style="margin-bottom:5px">Despesas por classificação</div>${catHtml}</div>`:''}<div class="table-wrap"><table class="table"><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th>Grupo</th><th>Origem</th><th>Tipo</th><th>Valor</th><th>Status</th></tr>${monthRows.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}</td><td>${esc(txAccountLabel(t))}</td><td><span class="category-icon">${esc(categoryIcon(t.categoryId))}</span>${esc(catName(t.categoryId))}</td><td>${esc(txGroupName(t))}</td><td>${esc(txAutomationLabel(t))}</td><td>${t.type==='receita'?'Receita':'Despesa'}</td><td class="${txValClass(t)}">${txSignedMoney(t)}</td><td>${t.confirmed?'Confirmada':'Pendente'}</td></tr>`).join('')||'<tr><td colspan="7">Sem movimentações.</td></tr>'}</table></div></div>`;
   }).join('')||'<div class="empty">Sem movimentações no período.</div>'}</div>`:''}
-  ${sec.details?`<div class="card section"><h2>Detalhamento das movimentações</h2><div class="table-wrap"><table class="table report-detail-table"><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th>Grupo</th><th>Origem</th><th>Tipo</th><th>Valor</th><th>Status</th></tr>${rows.sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}</td><td>${esc(txAccountLabel(t))}</td><td><span class="category-icon">${esc(categoryIcon(t.categoryId))}</span>${esc(catName(t.categoryId))}</td><td>${esc(txGroupName(t))}</td><td>${esc(txAutomationLabel(t))}</td><td>${t.type==='receita'?'Receita':'Despesa'}</td><td class="${t.type==='receita'?'blue':'red'}">${t.type==='receita'?'+':'−'} ${money(t.value)}</td><td>${t.confirmed?'Confirmada':'Pendente'}</td></tr>`).join('')||'<tr><td colspan="7">Sem movimentações.</td></tr>'}</table></div></div>`:''}`;
+  ${sec.details?`<div class="card section"><h2>Detalhamento das movimentações</h2><div class="table-wrap"><table class="table report-detail-table"><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th>Grupo</th><th>Origem</th><th>Tipo</th><th>Valor</th><th>Status</th></tr>${rows.sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}</td><td>${esc(txAccountLabel(t))}</td><td><span class="category-icon">${esc(categoryIcon(t.categoryId))}</span>${esc(catName(t.categoryId))}</td><td>${esc(txGroupName(t))}</td><td>${esc(txAutomationLabel(t))}</td><td>${t.type==='receita'?'Receita':'Despesa'}</td><td class="${txValClass(t)}">${txSignedMoney(t)}</td><td>${t.confirmed?'Confirmada':'Pendente'}</td></tr>`).join('')||'<tr><td colspan="7">Sem movimentações.</td></tr>'}</table></div></div>`:''}`;
   window.currentReportData={rows,inc,exp,budget:budgetReportData(r,af),group:gf,r,af,tf,cf,gf,cardf,autof};
 }
 
@@ -3072,7 +3076,7 @@ function generateReportPDF(){
       const mr=rows.filter(t=>txCashMonth(t)===k).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
       ensure(32+mr.length*16);pdf.text(monthLabel(k),M,y,{size:10,bold:true});y+=15;
       table([{t:'Data',w:50},{t:'Descrição',w:122},{t:'Categoria',w:78},{t:'Grupo',w:68},{t:'Origem',w:64},{t:'Valor',w:78,a:'right'},{t:'Status',w:CW-460}],
-        mr.map(t=>[fmtDate(t.date),t.description||'',t.transfer?'Aporte em investimentos':catName(t.categoryId),txGroupName(t),txAutomationLabel(t),(t.type==='receita'?'+ ':'- ')+pdfMoney(t.value),t.confirmed?'Confirmada':'Pendente']),
+        mr.map(t=>[fmtDate(t.date),t.description||'',t.transfer?'Aporte em investimentos':catName(t.categoryId),txGroupName(t),txAutomationLabel(t),txSignedPdf(t),t.confirmed?'Confirmada':'Pendente']),
         (i,j)=>j===5?(mr[i].type==='receita'?C.blue:C.red):j===6&&!mr[i].confirmed?'#d98c00':C.text);
     });
   }
@@ -3081,7 +3085,7 @@ function generateReportPDF(){
   const list=[...rows].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   if(!list.length){pdf.text('Sem movimentações no período.',M,y,{size:9.5,color:C.muted});y+=18;}
   else table([{t:'Data',w:46},{t:'Descrição',w:102},{t:'Conta',w:62},{t:'Categoria',w:62},{t:'Grupo',w:56},{t:'Origem',w:62},{t:'Valor',w:72,a:'right',b:true},{t:'Status',w:CW-462}],
-    list.map(t=>[fmtDate(t.date),t.description||'',txAccountLabel(t),t.transfer?'Aporte em investimentos':catName(t.categoryId),txGroupName(t),txAutomationLabel(t),(t.type==='receita'?'+ ':'- ')+pdfMoney(t.value),t.confirmed?'Confirmada':'Pendente']),
+    list.map(t=>[fmtDate(t.date),t.description||'',txAccountLabel(t),t.transfer?'Aporte em investimentos':catName(t.categoryId),txGroupName(t),txAutomationLabel(t),txSignedPdf(t),t.confirmed?'Confirmada':'Pendente']),
     (i,j)=>j===6?(list[i].type==='receita'?C.blue:C.red):j===7&&!list[i].confirmed?'#d98c00':C.text);
   }
   // Rodapé com numeração
@@ -3443,7 +3447,7 @@ function transactions(){
       ${showCardDetails?`<div class="tx-section-head tx-section-card"><h2>💳 Despesas do cartão filtradas</h2><span class="muted">Compras da fatura com vencimento em ${monthLabel(k)}. Detalhamento informativo, sem novo débito no saldo bancário.</span></div>
       <div class="tx-card-total">${cardRows.length} despesa(s) encontrada(s) · Total filtrado: <b>${money(cardTotal)}</b></div>
       <div class="table-wrap"><table class="table"><tr><th>Data da compra</th><th>Descrição / estabelecimento</th><th>Cartão</th><th>Categoria</th><th>Grupo</th><th>Origem</th><th>Vencimento</th><th>Valor</th><th>Confirmado</th><th>Ações</th></tr>
-      ${cardRows.map(t=>`<tr class="${t.confirmed?'':'pending-row'}"><td>${fmtDate(t.date)}</td><td>${esc(t.description)}${merchantLabel(t)?`<br><span class="invoice-merchant">${esc(merchantLabel(t))}</span>`:''}</td><td>${esc(cardName(t.cardId))}</td><td>${esc(catName(t.categoryId))}</td><td>${esc(txGroupName(t))}</td><td>${esc(txAutomationLabel(t))}</td><td>${fmtDate(txCashDate(t))}</td><td class="red">${money(t.value)}</td><td class="confirm-cell"><input type="checkbox" class="confirm-check" aria-label="Confirmar despesa" ${t.confirmed?'checked':''} onchange="toggleTxConfirmed(${t.id})"></td><td><button class="btn" onclick="openTx(${t.id})">Editar</button> <button class="btn danger" onclick="deleteTransaction(${t.id})">Excluir</button></td></tr>`).join('')||'<tr><td colspan="10" class="empty">Nenhuma despesa do cartão corresponde aos filtros neste mês de vencimento.</td></tr>'}</table></div>`:''}
+      ${cardRows.map(t=>`<tr class="${t.confirmed?'':'pending-row'}"><td>${fmtDate(t.date)}</td><td>${esc(t.description)}${merchantLabel(t)?`<br><span class="invoice-merchant">${esc(merchantLabel(t))}</span>`:''}</td><td>${esc(cardName(t.cardId))}</td><td>${esc(catName(t.categoryId))}</td><td>${esc(txGroupName(t))}</td><td>${esc(txAutomationLabel(t))}</td><td>${fmtDate(txCashDate(t))}</td><td class="${txValClass(t)}">${txSignedMoney(t)}</td><td class="confirm-cell"><input type="checkbox" class="confirm-check" aria-label="Confirmar despesa" ${t.confirmed?'checked':''} onchange="toggleTxConfirmed(${t.id})"></td><td><button class="btn" onclick="openTx(${t.id})">Editar</button> <button class="btn danger" onclick="deleteTransaction(${t.id})">Excluir</button></td></tr>`).join('')||'<tr><td colspan="10" class="empty">Nenhuma despesa do cartão corresponde aos filtros neste mês de vencimento.</td></tr>'}</table></div>`:''}
       <div class="tx-section-head"><h2>🏦 Conta bancária</h2><span class="muted">Receitas e despesas que movimentam a conta diretamente neste mês.</span></div>
       <div class="table-wrap"><table class="table">
         <tr class="sortable-header">
@@ -3461,7 +3465,7 @@ function transactions(){
           <td>${esc(txAccountLabel(t))}</td>
           <td>${t.virtualCardStatement?'—':'<span class="cat-dot" style="background:'+categoryColor(t.categoryId)+'"></span><span class="category-icon">'+esc(categoryIcon(t.categoryId))+'</span>'+esc(catName(t.categoryId))}</td>
           <td>${t.type==='receita'?'Receita':'Despesa'}</td>
-          <td class="${t.type==='receita'?'blue':'red'}">${t.type==='receita'?'+':'−'} ${money(t.value)}</td>
+          <td class="${txValClass(t)}">${txSignedMoney(t)}</td>
           <td>${t.virtualCardStatement?`<button class="btn" onclick="openCardStatement('${t.cardId}','${t.statementCycle||k}')">🔍 Ver</button>`:'<button class="btn" onclick="openTx('+t.id+')">✎</button>'}</td>
           <td class="confirm-cell payment-cell">${t.virtualCardStatement?'—':paymentCellHtml(t)}</td>
           <td>${t.virtualCardStatement?'—':'<button class="btn danger" onclick="deleteTransaction('+t.id+')">Excluir</button>'}</td>
@@ -3530,7 +3534,7 @@ function accounts(){
         </summary>
         <div style="margin-top:10px">
           ${pendingCount?`<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn primary" onclick="confirmAccountMonthPending(${a.id},'${k}')">✓ Confirmar todas as ${pendingCount} pendentes do mês</button></div>`:''}
-          ${tx.length?`<div class="table-wrap"><table class="table"><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th>Valor</th><th>Editar</th><th>Confirmar</th><th>Excluir</th></tr>${tx.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}${merchantLabel(t)&&merchantLabel(t)!==String(t.description||'').trim()?`<br><span class="invoice-merchant">${esc(merchantLabel(t))}</span>`:''}</td><td><span class="cat-dot" style="background:${categoryColor(t.categoryId)}"></span><span class="category-icon">${esc(categoryIcon(t.categoryId))}</span>${esc(catName(t.categoryId))}</td><td>${t.type==='receita'?'Receita':'Despesa'}</td><td class="${t.type==='receita'?'blue':'red'}">${t.type==='receita'?'+':'−'} ${money(t.value)}</td><td><button class="btn" onclick="openTx(${t.id})">✎</button></td><td><input type="checkbox" class="confirm-check" ${t.confirmed?'checked':''} onchange="toggleTxConfirmed(${t.id})"></td><td><button class="btn danger" onclick="deleteTransaction(${t.id})">Excluir</button></td></tr>`).join('')}</table></div>`:'<div class="empty">Nenhum lançamento nesta conta neste mês.</div>'}
+          ${tx.length?`<div class="table-wrap"><table class="table"><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th>Valor</th><th>Editar</th><th>Confirmar</th><th>Excluir</th></tr>${tx.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}${merchantLabel(t)&&merchantLabel(t)!==String(t.description||'').trim()?`<br><span class="invoice-merchant">${esc(merchantLabel(t))}</span>`:''}</td><td><span class="cat-dot" style="background:${categoryColor(t.categoryId)}"></span><span class="category-icon">${esc(categoryIcon(t.categoryId))}</span>${esc(catName(t.categoryId))}</td><td>${t.type==='receita'?'Receita':'Despesa'}</td><td class="${txValClass(t)}">${txSignedMoney(t)}</td><td><button class="btn" onclick="openTx(${t.id})">✎</button></td><td><input type="checkbox" class="confirm-check" ${t.confirmed?'checked':''} onchange="toggleTxConfirmed(${t.id})"></td><td><button class="btn danger" onclick="deleteTransaction(${t.id})">Excluir</button></td></tr>`).join('')}</table></div>`:'<div class="empty">Nenhum lançamento nesta conta neste mês.</div>'}
         </div>
       </details>
       <div style="margin-top:10px"><button class="btn" onclick="openAccount(${a.id})">Editar conta</button></div>
@@ -3917,7 +3921,7 @@ function cards(){
       </div>
       <div class="muted" style="margin-top:8px">Confirmado: ${money(confirmed)} · ${tx.length} compra(s)</div><div class="grid g2" style="margin-top:8px"><div><span class="muted">Principal</span><br><b>${money(principalTotal)}</b></div>${c.hasAdditional||c.additionalName?`<div><span class="muted">${esc(c.additionalName||'Adicional')}</span><br><b>${money(additionalTotal)}</b></div>`:''} </div>
       <hr><h3>Lançamentos do cartão</h3>
-      ${tx.length?`<div class="table-wrap"><table class="table"><tr><th>Data</th><th>Descrição</th><th>Titular</th><th>Categoria</th><th>Valor</th><th>Status</th><th>Ações</th></tr>${tx.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}${merchantLabel(t)?`<br><span class="invoice-merchant">${esc(merchantLabel(t))}</span>`:''}</td><td>${esc(cardHolderLabel(t))}</td><td><span class="cat-dot" style="background:${categoryColor(t.categoryId)}"></span><span class="category-icon">${esc(categoryIcon(t.categoryId))}</span>${esc(catName(t.categoryId))}</td><td class="red">− ${money(t.value)}</td><td>${t.confirmed?'Confirmada':'Pendente'}</td><td><button class="btn" onclick="openTx(${t.id})">✎ Editar</button> <button class="btn danger" onclick="deleteTransaction(${t.id})">Excluir</button></td></tr>`).join('')}</table></div>`:'<div class="empty">Nenhuma compra vinculada a este cartão na fatura selecionada.</div>'}
+      ${tx.length?`<div class="table-wrap"><table class="table"><tr><th>Data</th><th>Descrição</th><th>Titular</th><th>Categoria</th><th>Valor</th><th>Status</th><th>Ações</th></tr>${tx.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.description)}${merchantLabel(t)?`<br><span class="invoice-merchant">${esc(merchantLabel(t))}</span>`:''}</td><td>${esc(cardHolderLabel(t))}</td><td><span class="cat-dot" style="background:${categoryColor(t.categoryId)}"></span><span class="category-icon">${esc(categoryIcon(t.categoryId))}</span>${esc(catName(t.categoryId))}</td><td class="${txValClass(t)}">${txSignedMoney(t)}</td><td>${t.confirmed?'Confirmada':'Pendente'}</td><td><button class="btn" onclick="openTx(${t.id})">✎ Editar</button> <button class="btn danger" onclick="deleteTransaction(${t.id})">Excluir</button></td></tr>`).join('')}</table></div>`:'<div class="empty">Nenhuma compra vinculada a este cartão na fatura selecionada.</div>'}
       <div style="margin-top:10px">${orderButtons('cards',c.id)} <button class="btn" onclick="openCard(${c.id})">Editar</button><button class="btn danger" onclick="deleteCard(${c.id})">Excluir</button></div>
     </div>`;
   }).join('');
@@ -5570,12 +5574,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#a5b4fc!import
       if(isG){const k=id.slice(2);const g=groups.find(g=>g.key===k)||{name:'Sem grupo',icon:'❔',color:'#9ca3af'};return {id,v,name:`${g.icon||''} ${g.name}`.trim(),color:g.color||pal[i%pal.length]};}
       return {id,v,name:catName(id),color:db.categories.find(c=>String(c.id)===id)?.color||pal[i%pal.length]};});
     const R=60,C=2*Math.PI*R;let off=0;
-    const segs=items.map(it=>{const len=C*it.v/total;const s=`<circle r="${R}" cx="85" cy="85" fill="none" stroke="${it.color}" stroke-width="22" stroke-dasharray="${Math.max(len-2,0.1)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 85 85)"><title>${esc(it.name)}: ${money(it.v)}</title></circle>`;off+=len;return s;}).join('');
-    const list=items.map(it=>{const p=it.v/total*100;return `<div class="ch141-row"><span class="dot" style="background:${it.color}"></span><span class="nm">${esc(it.name)}</span><span class="vl">${p.toFixed(0)}%</span><span class="bar2"><i style="width:${p}%;background:${it.color}"></i></span></div>`;}).join('');
+    const posT=items.reduce((s,x)=>s+Math.max(0,x.v),0)||1;const segs=items.filter(it=>it.v>0).map(it=>{const len=C*it.v/posT;const s=`<circle r="${R}" cx="85" cy="85" fill="none" stroke="${it.color}" stroke-width="22" stroke-dasharray="${Math.max(len-2,0.1)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 85 85)"><title>${esc(it.name)}: ${money(it.v)}</title></circle>`;off+=len;return s;}).join('');
+    const list=items.map(it=>{const p=it.v/posT*100;return `<div class="ch141-row"><span class="dot" style="background:${it.color}"></span><span class="nm">${esc(it.name)}</span><span class="vl"${it.v<0?' style="color:var(--green)"':''}>${it.v<0?'− '+fmtK(-it.v):p.toFixed(0)+'%'}</span><span class="bar2"><i style="width:${Math.max(0,p)}%;background:${it.color}"></i></span></div>`;}).join('');
     return `<div class="ch141" data-donut="${month}"><div class="ch141-h"><div><b>${title}</b><br><small>${monthLabel(month)}</small></div>${tog}</div>
       <div class="ch141-donut"><svg viewBox="0 0 170 170"><circle r="${R}" cx="85" cy="85" fill="none" stroke="#f1f5f9" stroke-width="22"/>${segs}
       <text x="85" y="80" text-anchor="middle" font-size="10.5" fill="#94a3b8" font-weight="600">Total</text>
-      <text x="85" y="98" text-anchor="middle" font-size="14.5" fill="#0f172a" font-weight="800">${fmtK(total)}</text></svg>
+      <text x="85" y="98" text-anchor="middle" font-size="14.5" fill="#0f172a" font-weight="800">${total<0?'− ':''}${fmtK(total)}</text></svg>
       <div class="ch141-list">${list}</div></div></div>`;
   }
   function goalsChart(){
@@ -5949,7 +5953,7 @@ tr.paid-row{border-left:0!important}
           const h=Math.max(first?170:0,n*rowH+24);
           if(y+Math.min(h,170)>BOTTOM){newPage();continue;}
           card(M,y,CW,h);
-          if(first){const top=cats.slice(0,7).map(([id,v],i)=>({v,color:catColor(id,i)}));
+          if(first){const top=cats.slice(0,7).map(([id,v],i)=>({v,color:catColor(id,i)})).filter(x=>x.v>0);
             if(cats.length>7)top.push({v:cats.slice(7).reduce((s,x)=>s+x[1],0),color:'#cbd5e1'});
             donut(M+92,y+h/2>y+85?y+85:y+h/2,62,40,top,'TOTAL',pdfMoney(tot));}
           let yy=y+14;
@@ -6066,8 +6070,8 @@ tr.paid-row{border-left:0!important}
 
     // Colunas completas, iguais às da tela
     const COLS=[{t:'Data',w:50},{t:'Descrição',w:94},{t:'Conta',w:58},{t:'Categoria',w:66,dot:true},{t:'Grupo',w:54},{t:'Origem',w:46},{t:'Tipo',w:44},{t:'Valor',w:64,a:'right',b:true},{t:'Status',w:CW-476}];
-    const rowOf=t=>[fmtDate(t.date),t.description||'',txAccountLabel(t),t.transfer?'Aporte em investimentos':catName(t.categoryId),txGroupName(t),txAutomationLabel(t),t.type==='receita'?'Receita':'Despesa',(t.type==='receita'?'+ ':'- ')+pdfMoney(t.value),t.confirmed?'Confirmada':'Pendente'];
-    const txTable=list=>table(COLS,list.map(rowOf),{status:8,color:(i,j)=>j===7?(list[i].type==='receita'?C.green:C.red):C.text,dot:i=>list[i].transfer?'#22c55e':categoryColor(list[i].categoryId)});
+    const rowOf=t=>[fmtDate(t.date),t.description||'',txAccountLabel(t),t.transfer?'Aporte em investimentos':catName(t.categoryId),txGroupName(t),txAutomationLabel(t),t.type==='receita'?'Receita':'Despesa',txSignedPdf(t),t.confirmed?'Confirmada':'Pendente'];
+    const txTable=list=>table(COLS,list.map(rowOf),{status:8,color:(i,j)=>j===7?(txIsPlus(list[i])?C.green:C.red):C.text,dot:i=>list[i].transfer?'#22c55e':categoryColor(list[i].categoryId)});
 
     // ---------- Movimentação mês a mês ----------
     if(sec.monthlyMovement){
@@ -7458,6 +7462,122 @@ tr.paid-row{border-left:0!important}
   const oOpen=openModal;
   openModal=function(){const r=oOpen.apply(this,arguments);try{enhance(document.getElementById('modalBody'));}catch(e){console.warn('v161:',e);}return r;};
   const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v161';};
+})();
+</script>
+<!-- ===== v165 — Movimentação "Ajuste de fatura" (valor positivo ou negativo) ===== -->
+<style id="invoice-adjust-v165">
+.adj165-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:#f1f5f9}
+.adj165-seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:700;font-size:14px;color:#475569;cursor:pointer;line-height:1.25}
+.adj165-seg button.on.plus{background:#fff;color:#b91c1c;box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.adj165-seg button.on.minus{background:#fff;color:#047857;box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.adj165-prev{padding:10px 12px;border:1px solid #dbe5f5;border-radius:10px;background:#f7faff;font-size:13px;line-height:1.5;color:#334155}
+</style>
+<script>
+/* v165 — Ajuste de fatura como movimentação.
+   Em "+ Nova movimentação", o campo Tipo ganha a opção "Ajuste de fatura (cartão)".
+   O ajuste é uma despesa do cartão com valor positivo (aumenta a fatura) ou negativo (reduz),
+   lançada na fatura escolhida. Nenhuma tela ou regra da fatura foi alterada. */
+(function(){
+  const ADJ_CAT='Ajuste de fatura';
+  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const isAdj=t=>!!(t&&t.invoiceAdjust);
+  const signedMoney=v=>(v<0?'− ':'+ ')+money(Math.abs(v));
+  function adjCategory(){
+    let c=db.categories.find(x=>x.type==='despesa'&&norm(x.name)===norm(ADJ_CAT));
+    if(!c){c={id:uid(),name:ADJ_CAT,type:'despesa',color:'#6366f1',icon:'🧾',budgetGroup:'',order:db.categories.length};db.categories.push(c);}
+    return c;
+  }
+  const sortedCards=()=>[...db.cards].sort((a,b)=>(a.order??0)-(b.order??0));
+
+  window.openInvoiceAdjust=function(cardId,cycle,id){
+    const t=id?db.transactions.find(x=>String(x.id)===String(id)):null;
+    const list=sortedCards();if(!list.length)return toast('Cadastre um cartão primeiro.');
+    const c=db.cards.find(x=>String(x.id)===String(cardId||t?.cardId))||list[0];
+    const val=t?Number(t.value)||0:0,sign=val<0?'minus':'plus';
+    openModal(t?'Editar ajuste de fatura':'Ajuste de fatura',`<form class="form" id="adj165Form" onsubmit="saveInvoiceAdjust(event,${t?t.id:0})">
+      <label>Cartão<select name="cardId" onchange="adj165Cycles()">${list.map(x=>`<option value="${x.id}" ${String(x.id)===String(c.id)?'selected':''}>💳 ${esc(x.name)}</option>`).join('')}</select></label>
+      <div class="adj165-seg" id="adj165Seg" data-sign="${sign}">
+        <button type="button" class="plus ${sign==='plus'?'on':''}" onclick="adj165Sign('plus')">＋ Aumenta a fatura<br><small>tarifa, juros, diferença</small></button>
+        <button type="button" class="minus ${sign==='minus'?'on':''}" onclick="adj165Sign('minus')">− Reduz a fatura<br><small>estorno, crédito, desconto</small></button>
+      </div>
+      <div class="row">
+        <label>Valor<input inputmode="decimal" data-decimal="true" autocomplete="off" type="text" name="value" required placeholder="0,00" value="${val?decimalInputValue(Math.abs(val)):''}" oninput="adj165Preview()"></label>
+        <label>Data<input type="date" name="date" required value="${t?.date||localDateKey()}"></label>
+      </div>
+      <label>Descrição<input name="description" required maxlength="80" value="${esc(t?.description||'Ajuste de fatura')}" placeholder="Ex.: Estorno de anuidade"></label>
+      <label>Fatura<select name="cycle" onchange="adj165Preview()"></select></label>
+      <div class="adj165-prev" id="adj165Prev"></div>
+      <button class="btn primary">${t?'Salvar alterações':'Lançar ajuste'}</button>
+    </form>`);
+    window.adj165Ctx={editId:t?t.id:null,oldVal:val,oldCard:t?String(t.cardId):null,oldCycle:t?txStatementMonth(t):null};
+    adj165Cycles(cycle||(t?txStatementMonth(t):null));
+  };
+  window.adj165Cycles=function(pref){
+    const form=document.getElementById('adj165Form');if(!form)return;
+    const cid=form.cardId.value,sel=form.cycle;
+    const base=pref||sel.value||suggestedCardStatementMonth(cid,selectedMonthKey());
+    const c=db.cards.find(x=>String(x.id)===String(cid));
+    const opts=[];for(let i=-3;i<=3;i++)opts.push(shiftStatementMonth(base,i));
+    sel.innerHTML=opts.map(m=>`<option value="${m}" ${m===base?'selected':''}>${monthLabel(m)} · vence ${fmtDate(cardStatementDueDate(c,m))}</option>`).join('');
+    adj165Preview();
+  };
+  window.adj165Sign=function(s){
+    const seg=document.getElementById('adj165Seg');if(!seg)return;
+    seg.dataset.sign=s;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.classList.contains(s)));
+    adj165Preview();
+  };
+  function readSigned(form){
+    const v=parseDecimalBR(form.value.value);
+    if(!Number.isFinite(v)||v===0)return NaN;
+    if(v<0){adj165Sign('minus');return v;}
+    return document.getElementById('adj165Seg')?.dataset.sign==='minus'?-v:v;
+  }
+  window.adj165Preview=function(){
+    const form=document.getElementById('adj165Form'),box=document.getElementById('adj165Prev');if(!form||!box)return;
+    const ctx=window.adj165Ctx||{},cid=form.cardId.value,cycle=form.cycle.value;if(!cycle)return;
+    let cur=cardStatementTotal(cid,cycle);
+    if(ctx.editId&&ctx.oldCard===String(cid)&&ctx.oldCycle===cycle)cur-=ctx.oldVal;
+    const v=readSigned(form);
+    if(!Number.isFinite(v)){box.innerHTML=`Fatura de <b>${monthLabel(cycle)}</b> hoje: <b>${money(cur)}</b>.`;return;}
+    const n=cur+v;
+    box.innerHTML=`Fatura de <b>${monthLabel(cycle)}</b>: ${money(cur)} → <b>${n<0?'− ':''}${money(Math.abs(n))}</b> (ajuste <b style="color:${v<0?'var(--green)':'var(--red)'}">${signedMoney(v)}</b>)`;
+  };
+  window.saveInvoiceAdjust=async function(e,id){
+    e.preventDefault();
+    const form=e.target,c=db.cards.find(x=>String(x.id)===String(form.cardId.value));if(!c)return toast('Selecione o cartão.');
+    const v=readSigned(form);if(!Number.isFinite(v))return toast('Informe um valor diferente de zero.');
+    const date=String(form.date.value||''),cycle=form.cycle.value;if(!date)return toast('Informe a data.');
+    const description=String(form.description.value||'').trim()||'Ajuste de fatura';
+    const data={type:'despesa',date,description,value:v,cardId:c.id,cardHolder:'principal',accountId:Number(c.accountId)||0,
+      confirmed:true,invoiceAdjust:true,automationBillingMonth:cycle,automationBillingDate:date,automationBillingCardId:c.id};
+    let t=id?db.transactions.find(x=>String(x.id)===String(id)):null;
+    if(t)Object.assign(t,data);else{t={id:uid(),...data,categoryId:adjCategory().id};db.transactions.push(t);}
+    if(!db.categories.some(x=>String(x.id)===String(t.categoryId)))t.categoryId=adjCategory().id;
+    if(!await save())return;
+    closeModal();render();
+    toast(`Ajuste de ${signedMoney(v)} lançado na fatura de ${monthLabel(cycle)} do ${c.name}.`);
+  };
+
+  // Nova movimentação: opção "Ajuste de fatura" no campo Tipo. Editar um ajuste abre o formulário dele.
+  const oOpenTx=openTx;
+  openTx=function(id){
+    const t=id?db.transactions.find(x=>String(x.id)===String(id)):null;
+    if(isAdj(t))return openInvoiceAdjust(t.cardId,txStatementMonth(t),t.id);
+    const r=oOpenTx.apply(this,arguments);
+    try{
+      if(!t&&db.cards.length){
+        const sel=document.querySelector('#modalBody .tx-form select[name="type"]');
+        if(sel&&!sel.querySelector('option[value="__adj"]')){
+          sel.insertAdjacentHTML('beforeend','<option value="__adj">± Ajuste de fatura (cartão)</option>');
+          sel.addEventListener('change',()=>{if(sel.value==='__adj'){const cid=document.getElementById('txCardSelect')?.value;openInvoiceAdjust(cid||null);}});
+        }
+      }
+    }catch(err){console.warn('v165:',err);}
+    return r;
+  };
+  const oLabel=txAutomationLabel;
+  txAutomationLabel=function(t){return isAdj(t)?'± Ajuste de fatura':oLabel.apply(this,arguments);};
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v165';};
 })();
 </script>
 </body>
