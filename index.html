@@ -7580,5 +7580,47 @@ tr.paid-row{border-left:0!important}
   const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v165';};
 })();
 </script>
+<!-- ===== v166 — Sincronia da classificação pelo Atalho iOS (Wallet / Notificações) ===== -->
+<script>
+/* v166 — Corrige falsos pendentes em "A classificar" vindos do Atalho do iPhone:
+   1) Se o lançamento automático já recebeu uma categoria real (!== "A classificar"), marca modeChecked=true
+      para não voltar à fila "A classificar" só por falta do campo modalidade.
+   2) Se foi lançado no débito pelo Worker (forma="cartao" sem cardId, com cardRef), preenche debitCardId. */
+(function(){
+  const norm=v=>String(v==null?'':v).normalize('NFD').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+  function syncWalletClassified(){
+    if(typeof db==='undefined'||!Array.isArray(db.transactions)||!Array.isArray(db.categories))return false;
+    const pendCat=db.categories.find(c=>norm(c.name)==='a classificar');
+    let changed=false;
+    for(const t of db.transactions){
+      if(!t||t.source!=='wallet'||t.transfer||t.virtualCardStatement)continue;
+      if(t.forma==='cartao'&&!t.cardId&&!t.debitCardId&&t.cardRef){
+        const c=db.cards.find(x=>String(x.id)===String(t.cardRef));
+        if(c){t.debitCardId=c.id;changed=true;}
+      }
+      const hasValidCat=db.categories.some(c=>String(c.id)===String(t.categoryId))&&(!pendCat||String(t.categoryId)!==String(pendCat.id));
+      if(hasValidCat&&!t.modeChecked){
+        t.modeChecked=true;
+        changed=true;
+      }
+    }
+    return changed;
+  }
+  const oNorm=normalizeCardData;
+  normalizeCardData=function(){
+    const r=oNorm.apply(this,arguments);
+    try{syncWalletClassified();}catch(e){console.warn('v166:',e);}
+    return r;
+  };
+  let saving=false;
+  setInterval(async()=>{
+    if(saving||typeof storageConnected!=='function'||!storageConnected())return;
+    if(!syncWalletClassified())return;
+    saving=true;
+    try{await save();render();}finally{saving=false;}
+  },3500);
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v166';};
+})();
+</script>
 </body>
 </html>
