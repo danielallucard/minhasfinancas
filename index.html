@@ -7459,6 +7459,7 @@ tr.paid-row{border-left:0!important}
       if(og.length&&og.some(o=>NAMES.has(o.label)))build(sel);
     });
   }
+  window.enhanceIconSelects=enhance;
   const oOpen=openModal;
   openModal=function(){const r=oOpen.apply(this,arguments);try{enhance(document.getElementById('modalBody'));}catch(e){console.warn('v161:',e);}return r;};
   const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v161';};
@@ -8255,7 +8256,7 @@ tr.paid-row{border-left:0!important}
       if(!list.length)return '';
       return `<optgroup label="${esc(g.icon+' '+g.name)}">${list.map(c=>`<option value="${c.id}" ${String(c.id)===String(selectedCatId)?'selected':''}>${esc((c.icon||defaultCategoryIcon(c.name))+' '+c.name)}</option>`).join('')}</optgroup>`;
     }).join('');
-    return `<option value="" ${!selectedCatId?'selected':''}>Escolha a categoria…</option>`+html;
+    return `<option value="" ${!selectedCatId?'selected':''}>Escolha a categoria…</option><option value="__new_cat">＋ Criar nova categoria…</option>`+html;
   }
 
   window.openStatementImport=function(cardId,cycle){
@@ -8443,7 +8444,9 @@ tr.paid-row{border-left:0!important}
           ${hasAdditional?`<select onchange="st167EditHolder(${r.idx},this.value)"><option value="principal" ${r.holder==='principal'?'selected':''}>Principal</option><option value="additional" ${r.holder==='additional'?'selected':''}>${esc(card.additionalName||'Adicional')}</option></select>`:''}
         </div>
         ${linkArea}
+        <div id="st167QuickCat_${r.idx}"></div>
         <div class="st167-item-actions">
+          <button type="button" class="btn" style="margin-right:auto;border-style:dashed;color:var(--primary)" onclick="qc169OpenForStmt(${r.idx},'${esc(r.groupFilter||'all')}')">＋ Nova categoria</button>
           <button type="button" class="btn" onclick="st167IgnoreRow(${r.idx})">Ignorar</button>
           <button type="button" class="btn" onclick="st167AddSingle(${r.idx},true)" title="Lança na fatura dentro de 🏷️ A classificar para você decidir a categoria depois">🏷️ Deixar em "A classificar"</button>
           <button type="button" class="btn primary" onclick="st167AddSingle(${r.idx},false)">✓ Confirmar e lançar</button>
@@ -8506,6 +8509,11 @@ tr.paid-row{border-left:0!important}
   };
   window.st167EditCat=function(idx,v){
     const r=ST.rows[idx];if(!r)return;
+    if(v==='__new_cat'){
+      paintStatementModal();
+      if(window.qc169OpenForStmt)window.qc169OpenForStmt(idx,r.groupFilter);
+      return;
+    }
     r.categoryId=v?Number(v)||v:'';
     r.catTouched=true;
     r.prefillSource='';
@@ -8513,6 +8521,14 @@ tr.paid-row{border-left:0!important}
       const c=db.categories.find(x=>String(x.id)===String(r.categoryId));
       if(c)r.groupFilter=grpOfCat(c);
     }
+    paintStatementModal();
+  };
+  window.st167ApplyCreatedCat=function(idx,cat){
+    const r=ST.rows[idx];if(!r||!cat)return;
+    r.categoryId=cat.id;
+    r.catTouched=true;
+    r.prefillSource='';
+    r.groupFilter=grpOfCat(cat);
     paintStatementModal();
   };
   window.st167EditHolder=function(idx,v){if(ST.rows[idx])ST.rows[idx].holder=v==='additional'?'additional':'principal';};
@@ -9106,6 +9122,384 @@ Elas ficarão salvas na fatura em "A classificar" para você categorizar uma por
   };
 
   const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v168';};
+})();
+</script>
+<!-- ===== v169 — Criação rápida de categoria confiável em Movimentações, Automatizações, A classificar e Conciliação de Fatura ===== -->
+<style id="quick-cat-fix-v169">
+.qc169-inline{margin-top:10px;border:1px solid #c7d2fe;border-radius:14px;padding:13px;background:#f8fafc;display:grid;gap:10px;box-shadow:0 3px 10px rgba(15,23,42,.06)}
+.qc169-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.qc169-head b{font-size:14.5px;color:#1e1b4b}
+.qc169-grid{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;align-items:end}
+@media(max-width:640px){.qc169-grid{grid-template-columns:1fr}}
+.qc169-grid label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.qc169-grid input,.qc169-grid select{width:100%;min-height:40px;height:40px;border:1px solid var(--border);border-radius:10px;padding:6px 10px;background:#fff;font-size:14px}
+.qc169-grid input[type=color]{width:54px;padding:4px;cursor:pointer}
+@media(max-width:640px){.qc169-grid input[type=color]{width:100%}}
+.qc169-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.qc169-foot .btn{min-height:38px;padding:6px 14px;font-size:13px}
+.cl152-newcat-btn{border:1px dashed #b9c7e5!important;background:#f8fbff!important;color:var(--primary)!important;font-weight:700}
+</style>
+<script>
+/* v169 — Corrige e unifica a criação rápida de categorias em todo o app:
+   1) Em Nova/Editar Movimentação e Automatizações:
+      • Aceita nomes a partir de 2 caracteres (ex.: IA, TV, Gás, Luz).
+      • Se o campo Tipo da movimentação ainda estava vazio ("Selecione…"), define automaticamente para o tipo da categoria criada ("despesa" ou "receita") sem apagar a seleção!
+      • Sincroniza o filtro "Grupo da despesa" (v134) com o grupo da categoria recém-criada, seleciona a categoria via selectTxCategory / selectRecurrenceCategory e aguarda await save() no Firebase.
+      • Copia automaticamente o nome digitado na busca e o grupo já escolhido ao clicar em "＋ Criar nova categoria".
+      • Bloqueia a tecla Enter dentro do subformulário de nova categoria para não disparar o envio prematuro da movimentação inteira — em vez disso, Enter cria e seleciona a categoria!
+   2) Em "🏷️ A classificar" (v152) e "📥 Conciliar extrato da fatura" (v167):
+      • Adiciona botão "＋ Nova categoria" e opção "＋ Criar nova categoria…" direto na lista de categorias de cada item,
+        criando, salvando na nuvem e já deixando a nova categoria selecionada na despesa sem sair da tela! */
+(function(){
+  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
+
+  async function createOrFindCategory({name,type,icon,color,group}){
+    const cleanName=String(name||'').trim();
+    if(cleanName.length<2){
+      toast('Informe um nome para a categoria (mínimo 2 letras).');
+      return null;
+    }
+    const cleanType=type==='receita'?'receita':'despesa';
+    const cleanGroup=(cleanType==='despesa'&&budgetGroupDef(group))?group:'';
+    const cleanIcon=icon||defaultCategoryIcon(cleanName)||'📁';
+    const cleanColor=color||'#246bfe';
+
+    const existing=db.categories.find(c=>c.type===cleanType&&norm(c.name)===norm(cleanName));
+    if(existing){
+      // Se já existia mas estava sem grupo e o usuário informou um grupo agora, aproveita para vincular
+      if(cleanType==='despesa'&&cleanGroup&&!existing.budgetGroup){
+        existing.budgetGroup=cleanGroup;
+        await save();
+      }
+      toast(`Categoria existente "${existing.name}" selecionada.`);
+      return existing;
+    }
+
+    const category={
+      id:uid(),
+      name:cleanName,
+      type:cleanType,
+      color:cleanColor,
+      icon:cleanIcon,
+      order:db.categories.length,
+      ...(cleanType==='despesa'?{budgetGroup:cleanGroup}:{})
+    };
+    db.categories.push(category);
+    normalizeOrders();
+    await save();
+    toast(`✓ Categoria "${category.name}" criada e selecionada.`);
+    return category;
+  }
+
+  // ==================== 1) NOVA / EDITAR MOVIMENTAÇÃO ====================
+  const origToggleQuick=toggleQuickCategoryForm;
+  toggleQuickCategoryForm=function(show){
+    origToggleQuick.apply(this,arguments);
+    if(!show)return;
+    try{
+      const nameInp=document.getElementById('txQuickCategoryName');
+      if(nameInp)nameInp.minLength=2;
+      // Copia o texto digitado na busca (se não for o rótulo de uma categoria já selecionada)
+      const searchInp=document.getElementById('txCategorySearch');
+      if(nameInp&&searchInp){
+        const typed=String(searchInp.value||'').trim();
+        const isSelectedLabel=searchInp.dataset.selectedLabel&&searchInp.value===searchInp.dataset.selectedLabel;
+        if(!isSelectedLabel&&typed&&!nameInp.value)nameInp.value=typed;
+      }
+      // Herda o grupo já selecionado no filtro "Grupo da despesa" (v134), se houver
+      const filterGrp=document.getElementById('txCatGroupSel')?.value;
+      const quickGrp=document.getElementById('txQuickCategoryGroup');
+      if(quickGrp&&filterGrp&&filterGrp!=='all'){
+        quickGrp.value=filterGrp==='none'?'':filterGrp;
+      }
+    }catch(e){console.warn('v169 toggleTx:',e);}
+  };
+
+  createQuickTransactionCategory=async function(){
+    const nameInp=document.getElementById('txQuickCategoryName');
+    const name=String(nameInp?.value||'').trim();
+    if(name.length<2){nameInp?.focus();return toast('Informe um nome para a categoria (mínimo 2 letras).');}
+    const type=document.getElementById('txQuickCategoryType')?.value||'despesa';
+    const icon=document.getElementById('txQuickCategoryIcon')?.value||defaultCategoryIcon(name)||'📁';
+    const color=document.getElementById('txQuickCategoryColor')?.value||'#246bfe';
+    const group=type==='despesa'?(document.getElementById('txQuickCategoryGroup')?.value||''):'';
+
+    const cat=await createOrFindCategory({name,type,icon,color,group});
+    if(!cat)return;
+
+    // 1. Garante que o campo Tipo da movimentação esteja compatível (se estava em "Selecione…" ou diferente, ajusta para o tipo da categoria criada!)
+    const txTypeSel=document.querySelector('#modalBody .tx-form select[name="type"]');
+    if(txTypeSel&&txTypeSel.value!==cat.type&&txTypeSel.value!=='__adj'){
+      txTypeSel.value=cat.type;
+      toggleCardAccountFields();
+    }
+
+    // 2. Sincroniza o seletor "Grupo da despesa" da v134 ANTES de selecionar, para não esconder nem limpar a nova categoria
+    const grpSel=document.getElementById('txCatGroupSel');
+    if(grpSel&&cat.type==='despesa'){
+      grpSel.value=budgetGroupDef(cat.budgetGroup)?cat.budgetGroup:'none';
+    }
+
+    // 3. Reconstrói as opções agrupadas (v128) e seleciona oficialmente a categoria criada
+    refreshTransactionCategoryPicker(cat.id);
+    selectTxCategory(cat.id);
+
+    // 4. Limpa e fecha o subformulário rápido
+    if(nameInp)nameInp.value='';
+    toggleQuickCategoryForm(false);
+  };
+
+  // ==================== 2) NOVA / EDITAR AUTOMATIZAÇÃO ====================
+  const origToggleRecQuick=toggleRecQuickCategory;
+  toggleRecQuickCategory=function(show){
+    origToggleRecQuick.apply(this,arguments);
+    if(!show)return;
+    try{
+      const nameInp=document.getElementById('recQuickCategoryName');
+      if(nameInp)nameInp.minLength=2;
+      const filterGrp=document.getElementById('recCatGroupSel')?.value;
+      const quickGrp=document.getElementById('recQuickCategoryGroup');
+      if(quickGrp&&filterGrp&&filterGrp!=='all'){
+        quickGrp.value=filterGrp==='none'?'':filterGrp;
+      }
+    }catch(e){console.warn('v169 toggleRec:',e);}
+  };
+
+  createQuickRecurrenceCategory=async function(){
+    const nameInp=document.getElementById('recQuickCategoryName');
+    const name=String(nameInp?.value||'').trim();
+    if(name.length<2){nameInp?.focus();return toast('Informe um nome para a categoria (mínimo 2 letras).');}
+    const type=document.getElementById('recQuickCategoryType')?.value||'despesa';
+    const icon=document.getElementById('recQuickCategoryIcon')?.value||defaultCategoryIcon(name)||'📁';
+    const color=document.getElementById('recQuickCategoryColor')?.value||'#246bfe';
+    const group=type==='despesa'?(document.getElementById('recQuickCategoryGroup')?.value||''):'';
+
+    const cat=await createOrFindCategory({name,type,icon,color,group});
+    if(!cat)return;
+
+    const recTypeSel=document.getElementById('recTypeSelect');
+    if(recTypeSel&&recTypeSel.value!==cat.type){
+      recTypeSel.value=cat.type;
+      toggleRecurrencePayment();
+    }
+    const grpSel=document.getElementById('recCatGroupSel');
+    if(grpSel&&cat.type==='despesa'){
+      grpSel.value=budgetGroupDef(cat.budgetGroup)?cat.budgetGroup:'none';
+    }
+    const opts=document.getElementById('recurrenceCategoryOptions');
+    if(opts)opts.innerHTML=recurrenceCategoryOptionsHtml();
+    selectRecurrenceCategory(cat.id);
+    if(nameInp)nameInp.value='';
+    toggleRecQuickCategory(false);
+  };
+
+  // Impede que pressionar Enter dentro de #txQuickCategory ou #recQuickCategory submeta o formulário principal sem criar a categoria!
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Enter')return;
+    if(e.target.matches?.('.ic161-q'))return; // busca de ícone já trata o próprio Enter
+    const txBox=e.target.closest?.('#txQuickCategory');
+    if(txBox&&!txBox.hidden){
+      e.preventDefault();
+      e.stopPropagation();
+      createQuickTransactionCategory();
+      return;
+    }
+    const recBox=e.target.closest?.('#recQuickCategory');
+    if(recBox&&!recBox.hidden){
+      e.preventDefault();
+      e.stopPropagation();
+      createQuickRecurrenceCategory();
+      return;
+    }
+    const inlineBox=e.target.closest?.('.qc169-inline');
+    if(inlineBox){
+      e.preventDefault();
+      e.stopPropagation();
+      inlineBox.querySelector('.qc169-save-btn')?.click();
+    }
+  },true);
+
+  // ==================== 3) CRIADOR INLINE P/ "A CLASSIFICAR" E "CONCILIAR FATURA" ====================
+  function buildInlineCreatorHtml(uidKey,catType,defaultGrp){
+    const isExp=catType!=='receita';
+    const preGrp=(defaultGrp&&defaultGrp!=='all'&&defaultGrp!=='none')?defaultGrp:'';
+    return `<div class="qc169-inline" id="qc169Box_${uidKey}">
+      <div class="qc169-head">
+        <b>＋ Nova categoria de ${isExp?'despesa':'receita'}</b>
+        <button type="button" class="close" style="font-size:20px" onclick="document.getElementById('qc169Box_${uidKey}')?.remove()">×</button>
+      </div>
+      <div class="qc169-grid">
+        <label>Nome da categoria
+          <input type="text" id="qc169Name_${uidKey}" placeholder="Ex.: Farmácia, Pet, Padaria…" autocomplete="off" oninput="qc169AutoIcon('${uidKey}',this.value)">
+        </label>
+        ${isExp?`<label>Grupo do orçamento
+          <select id="qc169Grp_${uidKey}">
+            <option value="" ${!preGrp?'selected':''}>❔ Sem grupo</option>
+            ${budgetGroups().map(g=>`<option value="${g.key}" ${preGrp===g.key?'selected':''}>${g.icon} ${esc(g.name)}</option>`).join('')}
+          </select>
+        </label>`:'<div></div>'}
+        <label>Cor
+          <input type="color" id="qc169Col_${uidKey}" value="#246bfe">
+        </label>
+      </div>
+      <label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">Ícone
+        <select id="qc169Icon_${uidKey}">${categoryIconOptionsHtml('📁')}</select>
+      </label>
+      <div class="qc169-foot">
+        <button type="button" class="btn" onclick="document.getElementById('qc169Box_${uidKey}')?.remove()">Cancelar</button>
+        <button type="button" class="btn primary qc169-save-btn" id="qc169Save_${uidKey}">Criar e selecionar</button>
+      </div>
+    </div>`;
+  }
+
+  window.qc169AutoIcon=function(uidKey,val){
+    const sel=document.getElementById('qc169Icon_'+uidKey);
+    if(!sel||sel.dataset.userPicked)return;
+    const guessed=defaultCategoryIcon(val);
+    if(guessed&&guessed!=='📁'){
+      sel.value=guessed;
+      const box=sel.closest('.qc169-inline');
+      const cur=box?.querySelector('.ic161-cur');
+      if(cur)cur.textContent=guessed;
+    }
+  };
+
+  // --- 3A) Integração com Conciliação de Extrato da Fatura (v167) ---
+  window.qc169OpenForStmt=function(rowIdx,grpFilter){
+    const host=document.getElementById('st167QuickCat_'+rowIdx);
+    if(!host)return;
+    const key='st_'+rowIdx;
+    if(document.getElementById('qc169Box_'+key)){
+      document.getElementById('qc169Name_'+key)?.focus();
+      return;
+    }
+    host.innerHTML=buildInlineCreatorHtml(key,'despesa',grpFilter);
+    const iconSel=document.getElementById('qc169Icon_'+key);
+    if(iconSel){
+      iconSel.addEventListener('change',()=>{iconSel.dataset.userPicked='1';});
+      if(window.enhanceIconSelects)try{window.enhanceIconSelects(host);}catch(_){}
+    }
+    document.getElementById('qc169Save_'+key).onclick=async()=>{
+      const name=document.getElementById('qc169Name_'+key)?.value||'';
+      const group=document.getElementById('qc169Grp_'+key)?.value||'';
+      const color=document.getElementById('qc169Col_'+key)?.value||'#246bfe';
+      const icon=document.getElementById('qc169Icon_'+key)?.value||'📁';
+      const cat=await createOrFindCategory({name,type:'despesa',icon,color,group});
+      if(!cat)return;
+      if(window.st167ApplyCreatedCat)window.st167ApplyCreatedCat(rowIdx,cat);
+    };
+    setTimeout(()=>document.getElementById('qc169Name_'+key)?.focus(),30);
+  };
+
+  // --- 3B) Integração com a tela "🏷️ A classificar" (v152) ---
+  function injectNewOptionInClassifySelect(sel){
+    if(!sel||sel.querySelector('option[value="__new_cat"]'))return;
+    const first=sel.querySelector('option[value=""]');
+    const opt='<option value="__new_cat">＋ Criar nova categoria…</option>';
+    if(first)first.insertAdjacentHTML('afterend',opt);
+    else sel.insertAdjacentHTML('afterbegin',opt);
+  }
+
+  window.qc169OpenForClassify=function(txId){
+    const item=document.querySelector(`#modalBody .cl152-item[data-id="${txId}"]`);
+    if(!item)return;
+    const t=db.transactions.find(x=>String(x.id)===String(txId));
+    if(!t)return;
+    const key='cl_'+txId;
+    if(document.getElementById('qc169Box_'+key)){
+      document.getElementById('qc169Name_'+key)?.focus();
+      return;
+    }
+    const grpVal=item.querySelector('.cl152-grp')?.value||'all';
+    let host=item.querySelector('.qc169-cl-host');
+    if(!host){
+      host=document.createElement('div');
+      host.className='qc169-cl-host';
+      item.querySelector('.cl152-form')?.after(host);
+    }
+    host.innerHTML=buildInlineCreatorHtml(key,t.type==='receita'?'receita':'despesa',grpVal);
+    const iconSel=document.getElementById('qc169Icon_'+key);
+    if(iconSel){
+      iconSel.addEventListener('change',()=>{iconSel.dataset.userPicked='1';});
+      if(window.enhanceIconSelects)try{window.enhanceIconSelects(host);}catch(_){}
+    }
+    document.getElementById('qc169Save_'+key).onclick=async()=>{
+      const isExp=t.type!=='receita';
+      const name=document.getElementById('qc169Name_'+key)?.value||'';
+      const group=isExp?(document.getElementById('qc169Grp_'+key)?.value||''):'';
+      const color=document.getElementById('qc169Col_'+key)?.value||'#246bfe';
+      const icon=document.getElementById('qc169Icon_'+key)?.value||'📁';
+      const cat=await createOrFindCategory({name,type:isExp?'despesa':'receita',icon,color,group});
+      if(!cat)return;
+
+      // Atualiza os selects de todos os itens abertos em "A classificar" e já seleciona no item atual!
+      const grpSel=item.querySelector('.cl152-grp');
+      const targetGrp=isExp?(budgetGroupDef(cat.budgetGroup)?cat.budgetGroup:'none'):'all';
+      if(grpSel){
+        grpSel.value=targetGrp;
+        if(window.classifyGroupChange)window.classifyGroupChange(txId,targetGrp);
+      }
+      // Também atualiza outros itens do mesmo tipo que estejam abertos na lista para já enxergarem a nova categoria
+      document.querySelectorAll('#modalBody .cl152-item').forEach(el=>{
+        const oid=el.dataset.id;
+        const g=el.querySelector('.cl152-grp')?.value||'all';
+        const cSel=el.querySelector('.cl152-cat');
+        const prev=cSel?.value;
+        if(window.classifyGroupChange)window.classifyGroupChange(oid,g);
+        injectNewOptionInClassifySelect(cSel);
+        if(String(oid)===String(txId)){
+          if(cSel)cSel.value=String(cat.id);
+        }else if(cSel&&prev&&prev!=='__new_cat'){
+          cSel.value=prev;
+        }
+      });
+      host.innerHTML='';
+    };
+    setTimeout(()=>document.getElementById('qc169Name_'+key)?.focus(),30);
+  };
+
+  if(typeof openClassifyList==='function'){
+    const oOpenCl=openClassifyList;
+    openClassifyList=function(){
+      const r=oOpenCl.apply(this,arguments);
+      try{
+        document.querySelectorAll('#modalBody .cl152-item').forEach(item=>{
+          const txId=item.dataset.id;
+          const catSel=item.querySelector('.cl152-cat');
+          injectNewOptionInClassifySelect(catSel);
+          if(catSel&&!catSel.dataset.qc169){
+            catSel.dataset.qc169='1';
+            catSel.addEventListener('change',()=>{
+              if(catSel.value==='__new_cat'){
+                catSel.value='';
+                qc169OpenForClassify(txId);
+              }
+            });
+          }
+          const act=item.querySelector('.cl152-actions');
+          if(act&&!act.querySelector('.cl152-newcat-btn')){
+            const editBtn=act.querySelector('button[onclick*="openTx("]');
+            const btnHtml=`<button type="button" class="btn cl152-newcat-btn" onclick="qc169OpenForClassify('${esc(String(txId))}')">＋ Categoria</button>`;
+            if(editBtn)editBtn.insertAdjacentHTML('beforebegin',btnHtml);
+            else act.insertAdjacentHTML('afterbegin',btnHtml);
+          }
+        });
+      }catch(e){console.warn('v169 classify:',e);}
+      return r;
+    };
+  }
+
+  if(typeof window.classifyGroupChange==='function'){
+    const oCGC=window.classifyGroupChange;
+    window.classifyGroupChange=function(id,g){
+      const r=oCGC.apply(this,arguments);
+      const sel=document.querySelector(`#modalBody .cl152-item[data-id="${id}"] .cl152-cat`);
+      injectNewOptionInClassifySelect(sel);
+      return r;
+    };
+  }
+
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v169';};
 })();
 </script>
 </body>
