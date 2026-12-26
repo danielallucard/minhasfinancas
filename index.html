@@ -7622,5 +7622,1149 @@ tr.paid-row{border-left:0!important}
   const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v166';};
 })();
 </script>
+<!-- ===== v167 — Importação e Conciliação Inteligente de Fatura / Extrato do Cartão ===== -->
+<style id="stmt-import-v167">
+.modalbox.stmt167-wide{width:min(880px,100%)!important;max-width:880px!important}
+.st167-wrap{display:grid;gap:14px}
+.st167-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:680px){.st167-top{grid-template-columns:1fr}}
+.st167-drop{border:2px dashed #cbd5e1;border-radius:16px;padding:18px 14px;text-align:center;background:#f8fafc;cursor:pointer;transition:border-color .15s,background .15s}
+.st167-drop:hover,.st167-drop.drag{border-color:var(--primary,#4f46e5);background:#eef2ff}
+.st167-drop b{display:block;font-size:14.5px;color:var(--text)}
+.st167-drop small{display:block;margin-top:4px;font-size:12px;color:var(--muted);line-height:1.45}
+.st167-paste{display:grid;gap:6px}
+.st167-paste textarea{width:100%;min-height:92px;max-height:200px;resize:vertical;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:#f8fafc;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.45}
+.st167-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:680px){.st167-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st167-kpi{border:1px solid var(--border);border-radius:13px;padding:10px 12px;background:#fff}
+.st167-kpi small{display:block;font-size:11.5px;color:var(--muted);font-weight:650}
+.st167-kpi b{display:block;margin-top:2px;font-size:17px;font-variant-numeric:tabular-nums}
+.st167-kpi.new{border-left:4px solid #f59e0b;background:#fffbeb}
+.st167-kpi.rev{border-left:4px solid #6366f1;background:#eef2ff}
+.st167-kpi.ok{border-left:4px solid #10b981;background:#ecfdf5}
+.st167-kpi.ign{border-left:4px solid #94a3b8;background:#f8fafc}
+.st167-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.st167-tab{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer}
+.st167-tab.on{background:var(--primary,#4f46e5);border-color:var(--primary,#4f46e5);color:#fff}
+.st167-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:12px;background:#f8fafc;border:1px solid var(--border);font-size:12.5px}
+.st167-list{display:grid;gap:9px;max-height:52vh;overflow-y:auto;padding:2px}
+@media(max-width:680px){.st167-list{max-height:none}}
+.st167-item{border:1px solid var(--border);border-left:4px solid #cbd5e1;border-radius:14px;padding:12px 13px;background:#fff;display:grid;gap:8px}
+.st167-item.st-new{border-left-color:#f59e0b}
+.st167-item.st-added{border-left-color:#10b981;background:#f0fdf4}
+.st167-item.st-review{border-left-color:#6366f1}
+.st167-item.st-matched{border-left-color:#10b981;background:#fafdfb}
+.st167-item.st-ignored{border-left-color:#94a3b8;opacity:.75;background:#f8fafc}
+.st167-row1{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.st167-title{min-width:0;flex:1}
+.st167-title b{display:block;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
+.st167-sub{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:3px;font-size:12px;color:var(--muted)}
+.st167-val{font-weight:800;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st167-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:750;white-space:nowrap}
+.st167-badge.ok{background:#dcfce7;color:#166534}
+.st167-badge.rev{background:#e0e7ff;color:#3730a3}
+.st167-badge.new{background:#fef3c7;color:#92400e}
+.st167-badge.ign{background:#e2e8f0;color:#475569}
+.st167-sug{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;background:#eef2ff;color:#4338ca;font-size:11.5px;font-weight:650;width:fit-content;max-width:100%}
+.st167-sug.kw{background:#f1f5f9;color:#475569}
+.st167-match{padding:8px 10px;border-radius:10px;background:#f1f5f9;font-size:12.5px;line-height:1.45;color:#334155;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.st167-match b{color:#0f172a}
+.st167-match-btns{display:flex;gap:6px;flex-wrap:wrap}
+.st167-controls{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:8px;align-items:center}
+.st167-controls.with-holder{grid-template-columns:1fr .9fr 1.1fr .8fr}
+@media(max-width:720px){.st167-controls,.st167-controls.with-holder{grid-template-columns:1fr}}
+.st167-controls select,.st167-controls input{width:100%;min-height:40px;border:1px solid var(--border);border-radius:10px;padding:7px 10px;background:#f8fafc;font-size:14px}
+.st167-controls select.prefilled{border-color:#a5b4fc;background:#f5f7ff}
+.st167-controls select.need-cat{border-color:#f59e0b;background:#fffbeb}
+.st167-link-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px}
+.st167-link-row select{flex:1 1 240px;min-height:36px;border:1px solid var(--border);border-radius:9px;padding:5px 9px;background:#fff;font-size:12.5px;color:#334155}
+.st167-item-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.st167-item-actions .btn{min-height:38px;padding:7px 13px;font-size:13px}
+.st167-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border)}
+.st167-foot .actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.st167-btn-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+</style>
+<script>
+/* v167 — Importação e Conciliação Inteligente do Extrato / Fatura do Cartão.
+   • Pré-preenchimento inteligente + confirmação individual obrigatória:
+     1) Se o estabelecimento já foi lançado antes no seu histórico, o app PRÉ-PREENCHE automaticamente
+        a descrição amigável que você usou, o grupo, a categoria e o titular — mas NÃO grava nada sozinho:
+        você confere e confirma item por item em "✓ Confirmar e lançar".
+     2) Aprende em tempo real: ao confirmar uma despesa nova na lista, outras compras do mesmo estabelecimento
+        no restante do extrato já aproveitam essa mesma categoria e descrição na hora!
+     3) Vínculo manual ("🔗 Já lancei com outro nome"): caso a transação já tenha sido lançada no app com uma
+        descrição totalmente diferente ou data distante, você pode vinculá-la a uma compra existente da fatura
+        em 1 clique (aproveitando o lançamento já feito, atualizando o merchant da fatura e sem duplicar!).
+   • Formatos suportados: OFX / QFX, CSV / TSV, PDF (texto selecionável via PDF.js sob demanda) e Texto colado. */
+(function(){
+  const UFS='ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to';
+  const STOP_TOKENS=new Set(['de','da','do','das','dos','em','no','na','com','para','por','ltda','me','epp','eireli','sa','s','a','br','bra','brasil','pagamentos','pagamento','servicos','comercio','loja']);
+  const IGNORE_LINE_RE=/\b(pagamento\s+(de\s+)?fatura|pagamento\s+recebido|pgto\s+debito\s+conta|debito\s+automatico\s+fatura|inclusao\s+de\s+pagamento|credito\s+de\s+pagamento|saldo\s+anterior|total\s+da\s+fatura|subtotal|limite\s+disponivel|encargos\s+rotativo\s+simulados)\b/;
+  const INSTALLMENT_RE=/(?:\bparc(?:ela|elado)?\s*|\b)(\d{1,2})\s*\/\s*(\d{1,2})\b|\b(\d{1,2})\s+de\s+(\d{1,2})\b/i;
+
+  const normBasic=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+
+  function cleanMerchant(s){
+    let raw=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    raw=raw.replace(INSTALLMENT_RE,' ');
+    raw=raw.replace(/^(?:(?:pag|pg|pgto|ifd|ifood|mp|mercpago|merpago|ec|sumup|sum|stone|pagseguro|pagbank|cielo|getnet|rede|zp|zoop|ppro|pp|paypal|ebanx|dl|iz|ton|infinitepay|asaas|uber|99app|99pop|ebw|google|apple\s*com\s*bill|amzn|amazon\s*mktplc)\s*[\*\-\.]\s*)+/,' ');
+    raw=raw.replace(/[\*\/_\-]+/g,' ');
+    let words=raw.replace(/\d+/g,' ').replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim();
+    words=words.replace(new RegExp('(?:\\s+(?:bra?|brasil))+$'),'').replace(new RegExp('\\s+(?:'+UFS+')$'),'').trim();
+    words=words.replace(/\s+(?:brasilia|sao paulo|goiania|rio de janeiro|belo horizonte|taguatinga|aguas claras|guara|asa norte|asa sul|ceilandia|samambaia|sobradinho|gama|curitiba|porto alegre|recife|salvador|fortaleza|campinas|osasco|barueri)$/,'').trim();
+    const tokens=words.split(/\s+/).filter(w=>w.length>=2&&!STOP_TOKENS.has(w));
+    const key=tokens.join('')||words.replace(/\s+/g,'');
+    return {key,tokens,words};
+  }
+
+  function extractInstallment(s){
+    const m=String(s||'').match(INSTALLMENT_RE);
+    if(!m)return null;
+    const cur=Number(m[1]||m[3]),tot=Number(m[2]||m[4]);
+    if(cur>=1&&tot>=2&&cur<=tot&&tot<=240)return {cur,tot};
+    return null;
+  }
+
+  function nameSimilarity(aStr,bStr){
+    const a=cleanMerchant(aStr),b=cleanMerchant(bStr);
+    if(!a.key||!b.key)return 0;
+    if(a.key===b.key)return 1;
+    const [shorter,longer]=a.key.length<=b.key.length?[a.key,b.key]:[b.key,a.key];
+    if(shorter.length>=6&&longer.startsWith(shorter))return shorter.length>=8?0.94:0.86;
+    if(shorter.length>=5&&longer.includes(shorter))return 0.84;
+    if(a.tokens.length&&b.tokens.length){
+      let hits=0;
+      for(const ta of a.tokens){
+        if(b.tokens.some(tb=>tb===ta||(Math.min(ta.length,tb.length)>=4&&(ta.startsWith(tb)||tb.startsWith(ta)))))hits++;
+      }
+      const denom=Math.max(1,Math.min(a.tokens.length,b.tokens.length));
+      const overlap=hits/denom;
+      const union=new Set([...a.tokens,...b.tokens]).size;
+      const jaccard=hits/Math.max(1,union);
+      const tokenScore=overlap*0.7+jaccard*0.3;
+      if(tokenScore>=0.5)return Math.min(0.92,tokenScore);
+    }
+    if(shorter.length>=4){
+      const bigrams=str=>{const arr=[];for(let i=0;i<str.length-1;i++)arr.push(str.slice(i,i+2));return arr;};
+      const ba=bigrams(a.key),bb=bigrams(b.key);
+      const counts=new Map();ba.forEach(g=>counts.set(g,(counts.get(g)||0)+1));
+      let inter=0;bb.forEach(g=>{const n=counts.get(g)||0;if(n>0){inter++;counts.set(g,n-1);}});
+      const dice=(2*inter)/(ba.length+bb.length);
+      if(dice>=0.55)return dice*0.85;
+    }
+    return 0;
+  }
+
+  function daysBetween(d1,d2){
+    if(!d1||!d2)return 999;
+    const t1=Date.parse(d1+'T12:00:00'),t2=Date.parse(d2+'T12:00:00');
+    if(!Number.isFinite(t1)||!Number.isFinite(t2))return 999;
+    return Math.round(Math.abs(t1-t2)/86400000);
+  }
+
+  function scoreMatch(item,tx,card,targetCycle){
+    if(!tx||tx.virtualCardStatement||tx.transfer||tx.type!=='despesa')return null;
+    const iv=Number(item.value)||0,tv=Number(tx.value)||0;
+    const diffAbs=Math.abs(iv-tv);
+    const maxAbs=Math.max(Math.abs(iv),Math.abs(tv),0.01);
+    const diffPct=diffAbs/maxAbs;
+    const sameSign=(iv<0)===(tv<0);
+
+    const inst=item.installment||(tx.totalInstallments>1?{cur:Number(tx.installment)||1,tot:Number(tx.totalInstallments)}:extractInstallment(tx.description));
+    let totalVsParcela=false;
+    if(sameSign&&inst&&inst.tot>1){
+      if(Math.abs(iv/inst.tot-tv)<=0.06||Math.abs(tv/inst.tot-iv)<=0.06)totalVsParcela=true;
+    }
+
+    const exactVal=sameSign&&diffAbs<=0.02;
+    const closeFxVal=sameSign&&diffAbs<=Math.max(1.50,maxAbs*0.06)&&(tx.confirmed!==true||!!tx.originalCurrency||diffPct<=0.025);
+    if(!exactVal&&!closeFxVal&&!totalVsParcela)return null;
+
+    const rec=tx.recurrenceId?db.recurrences.find(r=>r.id===tx.recurrenceId):null;
+    const candidates=[tx.merchant,tx.description,rec?.merchant,rec?.description].filter(Boolean);
+    let bestSim=0;
+    for(const cStr of candidates){
+      const s=nameSimilarity(item.merchant||item.description,cStr);
+      if(s>bestSim)bestSim=s;
+    }
+
+    const dDiff=daysBetween(item.date,tx.date);
+    const txCycle=tx.cardId?transactionCardBillingMonth(tx,card):monthKey(tx.date);
+    const sameCycle=txCycle===targetCycle;
+    const isAuto=txAutomationKind(tx)!=='single';
+
+    let instBonus=0;
+    if(item.installment&&tx.totalInstallments){
+      if(Number(item.installment.tot)===Number(tx.totalInstallments)){
+        if(Number(item.installment.cur)===Number(tx.installment))instBonus=22;
+        else if(sameCycle)instBonus=8;
+        else return null;
+      }
+    }
+
+    let score=0;
+    const reasons=[];
+
+    if(exactVal){score+=48;reasons.push('valor exato');}
+    else if(closeFxVal){score+=34;reasons.push(`valor próximo (${money(tv)})`);}
+    else if(totalVsParcela){score+=32;reasons.push('valor total × parcela');}
+
+    if(dDiff===0){score+=26;reasons.push('mesma data');}
+    else if(dDiff<=2){score+=22;reasons.push(`${dDiff}d de diferença`);}
+    else if(dDiff<=6){score+=15;reasons.push(`${dDiff}d de diferença`);}
+    else if(sameCycle&&isAuto){score+=20;reasons.push('mesma fatura (parcela/recorrente)');}
+    else if(sameCycle&&bestSim>=0.85){score+=12;reasons.push('mesmo ciclo da fatura');}
+    else if(dDiff<=35&&bestSim>=0.9&&exactVal){score+=8;reasons.push(`lançado em ${fmtDate(tx.date)}`);}
+    else return null;
+
+    if(bestSim>=0.92){score+=36;reasons.push('estabelecimento idêntico');}
+    else if(bestSim>=0.75){score+=28;reasons.push('nome muito parecido');}
+    else if(bestSim>=0.52){score+=18;reasons.push('nome semelhante');}
+    else if(exactVal&&dDiff===0){score+=10;reasons.push('mesmo dia e valor (descrição renomeada no app?)');}
+    else if(exactVal&&dDiff<=2&&sameCycle){score+=4;reasons.push('data próxima e mesmo valor');}
+    else return null;
+
+    score+=instBonus;
+
+    let wrongMode=false;
+    if(!tx.cardId){
+      wrongMode=true;
+      score-=6;
+      reasons.push('lançado como débito/conta no app');
+    }else if(String(tx.cardId)!==String(card.id)){
+      return null;
+    }
+
+    if(score<56)return null;
+    const confidence=score>=82&&!wrongMode&&exactVal?'high':'medium';
+    return {tx,score,confidence,bestSim,exactVal,diffAbs,dDiff,wrongMode,reasons};
+  }
+
+  // Busca inteligente no histórico + palavras-chave para PRÉ-PREENCHER categoria, grupo, descrição amigável e titular
+  function findPrefillFromHistory(merchantText,card){
+    const k=cleanMerchant(merchantText).key;
+    const pendCat=db.categories.find(c=>normBasic(c.name)==='a classificar');
+    if(k.length>=3){
+      const hist=[...(db.transactions||[])].filter(t=>t&&t.type==='despesa'&&!t.transfer&&!t.virtualCardStatement&&t.categoryId&&(!pendCat||String(t.categoryId)!==String(pendCat.id)));
+      let best=null;
+      for(const t of hist){
+        const simM=t.merchant?nameSimilarity(merchantText,t.merchant):0;
+        const simD=t.description?nameSimilarity(merchantText,t.description):0;
+        const sim=Math.max(simM,simD);
+        if(sim>=0.84){
+          const cat=db.categories.find(c=>String(c.id)===String(t.categoryId)&&c.type==='despesa');
+          if(!cat)continue;
+          const sameCard=card&&String(t.cardId)===String(card.id)?0.02:0;
+          const rank=sim+sameCard;
+          if(!best||rank>best.rank||(Math.abs(rank-best.rank)<0.01&&String(t.date)>String(best.tx.date))){
+            best={cat,tx:t,rank,sim};
+          }
+        }
+      }
+      if(best){
+        // Se o usuário costumava usar uma descrição limpa/amigável no histórico (sem sufixo de parcela "(2/10)"), reaproveita!
+        let cleanDesc=String(best.tx.description||'').replace(/\s*\(\d+\/\d+\)\s*$/,'').trim();
+        const useFriendlyDesc=cleanDesc&&cleanDesc.length>=2&&normBasic(cleanDesc)!==normBasic(merchantText);
+        return {
+          cat:best.cat,
+          source:'history',
+          friendlyDesc:useFriendlyDesc?cleanDesc:'',
+          holder:(card&&(card.hasAdditional||card.additionalName)&&best.tx.cardId&&String(best.tx.cardId)===String(card.id)&&best.tx.cardHolder)?best.tx.cardHolder:''
+        };
+      }
+    }
+    // Se nunca lançou esse estabelecimento antes, tenta sugerir por palavra-chave conhecida
+    const n=normBasic(merchantText);
+    const rules=[
+      [/uber|99app|99pop|cabify|posto|ipiranga|shell|petrobras|br mania|sem parar|veloe|conectcar|estaciona|parking|pedagio/,/transporte|combustivel|veiculo|uber|mobilidade/],
+      [/ifood|ifd|rappi|ze delivery|mcdonalds|bk |burger|outback|starbucks|padaria|panificadora|pizzaria|restaurante|lanchonete|bar |cafe|acai|sushi/,/delivery|restaurante|lanche|alimentacao|mercado/],
+      [/supermercado|mercado|carrefour|assai|atacadao|pao de acucar|extra|oba |hortifruti|dia |big |sams club|super adega|acougue/,/mercado|supermercado|alimentacao/],
+      [/drogaria|droga|farmacia|raia|drogasil|pacheco|pague menos|panvel|araujo|rosario|hospital|clinica|laboratorio|sabincor|sabin/,/farmacia|medicamento|saude/],
+      [/netflix|spotify|youtube|google one|icloud|apple com bill|amazon prime|disney|hbo|max |globoplay|crunchyroll|chatgpt|openai|claude|anthropic/,/assinatura|streaming|aplicativo|software/],
+      [/petz|cobasi|petlove|veterinari|pet shop/,/pet|animais/]
+    ];
+    const expCats=db.categories.filter(c=>c.type==='despesa'&&(!pendCat||c.id!==pendCat.id));
+    for(const [reText,reCat] of rules){
+      if(reText.test(n)){
+        const found=expCats.find(c=>reCat.test(normBasic(c.name)));
+        if(found)return {cat:found,source:'keyword',friendlyDesc:'',holder:''};
+      }
+    }
+    return null;
+  }
+
+  async function ensurePendingCategory(){
+    let cat=db.categories.find(c=>c.type==='despesa'&&normBasic(c.name)==='a classificar');
+    if(!cat){
+      cat={id:uid(),name:'A classificar',type:'despesa',color:'#9ca3af',icon:'❓',budgetGroup:'',order:db.categories.length};
+      db.categories.push(cat);
+    }
+    return cat;
+  }
+
+  // ==================== PARSERS MULTIFORMATO ====================
+  const MONTHS_PT={jan:'01',fev:'02',mar:'03',abr:'04',mai:'05',jun:'06',jul:'07',ago:'08',set:'09',out:'10',nov:'11',dez:'12',
+    janeiro:'01',fevereiro:'02',marco:'03',abril:'04',maio:'05',junho:'06',julho:'07',agosto:'08',setembro:'09',outubro:'10',novembro:'11',dezembro:'12'};
+
+  function inferYear(mm,dd,cycleKey){
+    const [cy,cm]=String(cycleKey||selectedMonthKey()).split('-').map(Number);
+    const m=Number(mm);
+    let y=cy;
+    if(cm<=2&&m>=11)y=cy-1;
+    else if(cm>=11&&m<=2)y=cy+1;
+    return `${y}-${String(m).padStart(2,'0')}-${String(Number(dd)).padStart(2,'0')}`;
+  }
+
+  function parseFlexibleDate(raw,cycleKey){
+    const s=String(raw||'').trim();
+    if(!s)return '';
+    let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(m)return `${m[1]}-${m[2]}-${m[3]}`;
+    m=s.match(/^(\d{1,2})[\/\.\-](\d{1,2})[\/\.\-](\d{2,4})$/);
+    if(m){
+      const d=m[1].padStart(2,'0'),mo=m[2].padStart(2,'0');
+      const y=m[3].length===2?('20'+m[3]):m[3];
+      if(+mo>=1&&+mo<=12&&+d>=1&&+d<=31)return `${y}-${mo}-${d}`;
+    }
+    m=s.match(/^(\d{1,2})[\/\.\-](\d{1,2})$/);
+    if(m&&+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31)return inferYear(m[2],m[1],cycleKey);
+    const clean=normBasic(s);
+    m=clean.match(/^(\d{1,2})\s+(?:de\s+)?([a-z]{3,9})(?:\s+(?:de\s+)?(\d{2,4}))?$/);
+    if(m&&MONTHS_PT[m[2]]){
+      const mo=MONTHS_PT[m[2]],d=m[1].padStart(2,'0');
+      if(m[3]){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${mo}-${d}`;}
+      return inferYear(mo,d,cycleKey);
+    }
+    return '';
+  }
+
+  function parseFlexibleAmount(raw){
+    if(typeof raw==='number')return Number.isFinite(raw)?raw:NaN;
+    let s=String(raw||'').trim();
+    if(!s)return NaN;
+    let neg=/^-|\(.*\)|\b(?:cr|cred|credito|estorno)\b/i.test(s)||/-$/.test(s);
+    s=s.replace(/R\$|BRL|US\$|USD/gi,'').replace(/[^\d.,]/g,'');
+    if(!s)return NaN;
+    const lastComma=s.lastIndexOf(','),lastDot=s.lastIndexOf('.');
+    const last=Math.max(lastComma,lastDot);
+    if(last>=0&&/^\d{1,2}$/.test(s.slice(last+1))){
+      s=s.slice(0,last).replace(/[.,]/g,'')+'.'+s.slice(last+1);
+    }else{
+      s=s.replace(/[.,]/g,'');
+    }
+    const n=Number(s);
+    if(!Number.isFinite(n)||n===0||n>1e8)return NaN;
+    return Math.round((neg?-Math.abs(n):Math.abs(n))*100)/100;
+  }
+
+  function parseOFX(text){
+    const out=[];
+    const blocks=String(text||'').split(/<STMTTRN>/i).slice(1);
+    for(const blk of blocks){
+      const end=blk.split(/<\/STMTTRN>/i)[0];
+      const tag=name=>{const m=end.match(new RegExp('<'+name+'>([^<\r\n]+)','i'));return m?m[1].trim():'';};
+      const dtRaw=tag('DTPOSTED')||tag('DTUSER');
+      const amtRaw=tag('TRNAMT');
+      const memo=[tag('NAME'),tag('MEMO')].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+      const trnType=tag('TRNTYPE').toUpperCase();
+      if(!dtRaw||!amtRaw)continue;
+      const dm=dtRaw.match(/^(\d{4})(\d{2})(\d{2})/);
+      if(!dm)continue;
+      const date=`${dm[1]}-${dm[2]}-${dm[3]}`;
+      let val=parseFlexibleAmount(amtRaw);
+      if(!Number.isFinite(val)||val===0)continue;
+      out.push({date,rawVal:val,trnType,description:memo||'Compra no cartão',fitid:tag('FITID')});
+    }
+    if(!out.length)return [];
+    const nonPay=out.filter(x=>!IGNORE_LINE_RE.test(normBasic(x.description)));
+    const negCount=nonPay.filter(x=>x.rawVal<0).length;
+    const invert=negCount>nonPay.length/2;
+    return out.map(x=>{
+      const v=invert?-x.rawVal:x.rawVal;
+      const ignore=IGNORE_LINE_RE.test(normBasic(x.description))||(v<0&&/payment|credit/i.test(x.trnType)&&/pagamento|pgto|debito automatico/i.test(normBasic(x.description)));
+      return {date:x.date,description:x.description,merchant:x.description,value:v,installment:extractInstallment(x.description),ignoredByRule:ignore};
+    });
+  }
+
+  function splitCSVLine(line,delim){
+    const res=[];let cur='',inQ=false;
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+      else if(ch===delim&&!inQ){res.push(cur.trim());cur='';}
+      else cur+=ch;
+    }
+    res.push(cur.trim());
+    return res;
+  }
+
+  function parseCSV(text,cycleKey){
+    const lines=String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    if(lines.length<2)return [];
+    const sample=lines.slice(0,5).join('\n');
+    const delim=[[';',sample.split(';').length],[',',sample.split(',').length],['\t',sample.split('\t').length]].sort((a,b)=>b[1]-a[1])[0][0];
+    if(delim!==','&&delim!==';'&&delim!=='\t')return [];
+    const rows=lines.map(l=>splitCSVLine(l,delim));
+    const head=rows[0].map(normBasic);
+    const hasHeader=head.some(h=>/^(data|date|dt|lancamento|historico|descricao|title|estabelecimento|merchant|valor|amount|value|preco)/.test(h));
+    let iDate=-1,iDesc=-1,iVal=-1,iHolder=-1;
+    if(hasHeader){
+      iDate=head.findIndex(h=>/^(data|date|dt)/.test(h));
+      iDesc=head.findIndex(h=>/descri|title|estabelecimento|historico|lancamento|merchant|nome/.test(h));
+      iVal=head.findIndex(h=>/valor.*r\$|valor.*brl|^amount$|^valor$|^value$/.test(h));
+      if(iVal<0)iVal=head.findIndex(h=>/valor|amount|value|preco/.test(h));
+      iHolder=head.findIndex(h=>/titular|cartao|portador|holder/.test(h));
+    }
+    const start=hasHeader?1:0;
+    const out=[];
+    for(let r=start;r<rows.length;r++){
+      const cols=rows[r];if(cols.length<2)continue;
+      let dt='',desc='',val=NaN,holder='';
+      if(iDate>=0&&iDesc>=0&&iVal>=0){
+        dt=parseFlexibleDate(cols[iDate],cycleKey);
+        desc=cols[iDesc]||'';
+        val=parseFlexibleAmount(cols[iVal]);
+        if(iHolder>=0)holder=cols[iHolder]||'';
+      }else{
+        for(let c=0;c<cols.length;c++){
+          if(!dt){const d=parseFlexibleDate(cols[c],cycleKey);if(d){dt=d;continue;}}
+          if(!Number.isFinite(val)&&/[\d]/.test(cols[c])&&/^[\sR\$BRL\-+\d.,()]+$/i.test(cols[c])){
+            const v=parseFlexibleAmount(cols[c]);if(Number.isFinite(v)){val=v;continue;}
+          }
+          if(cols[c]&&cols[c].length>desc.length)desc=cols[c];
+        }
+      }
+      if(!dt||!desc||!Number.isFinite(val)||val===0)continue;
+      const ignore=IGNORE_LINE_RE.test(normBasic(desc));
+      out.push({date:dt,description:desc.trim(),merchant:desc.trim(),value:val,holderHint:holder,installment:extractInstallment(desc),ignoredByRule:ignore});
+    }
+    const nonPay=out.filter(x=>!x.ignoredByRule);
+    if(nonPay.length&&nonPay.filter(x=>x.value<0).length>nonPay.length*0.7){
+      out.forEach(x=>x.value=-x.value);
+    }
+    return out;
+  }
+
+  function parseFreeText(text,cycleKey){
+    const rawLines=String(text||'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+    const out=[];
+    const reLine=/^(\d{1,2}[\/\.\-]\d{1,2}(?:[\/\.\-]\d{2,4})?|\d{1,2}\s+(?:de\s+)?[A-Za-zçÇ]{3,9}(?:\s+\d{2,4})?)\s+(.+?)\s+(-?\s*(?:R\$\s*)?-?\d{1,3}(?:\.\d{3})*,\d{2}-?|-?\s*R\$\s*\d+(?:[.,]\d{2}))(?:\s*([CD]|CR|DB))?$/i;
+    for(let i=0;i<rawLines.length;i++){
+      const line=rawLines[i];
+      let m=line.match(reLine);
+      if(m){
+        const dt=parseFlexibleDate(m[1],cycleKey);
+        let desc=m[2].replace(/\s+(?:R\$|US\$|USD|EUR).*$/i,'').trim();
+        let val=parseFlexibleAmount(m[3]);
+        if(m[4]&&/^(C|CR)$/i.test(m[4]))val=-Math.abs(val);
+        if(dt&&desc&&Number.isFinite(val)&&val!==0){
+          if(/estorno|credito na fatura|desconto na fatura|reembolso|devolucao/i.test(normBasic(desc))&&val>0)val=-val;
+          const ignore=IGNORE_LINE_RE.test(normBasic(desc));
+          out.push({date:dt,description:desc,merchant:desc,value:val,installment:extractInstallment(desc),ignoredByRule:ignore});
+          continue;
+        }
+      }
+      const dtOnly=parseFlexibleDate(line,cycleKey);
+      if(dtOnly&&i+2<rawLines.length){
+        const next1=rawLines[i+1],next2=rawLines[i+2];
+        const valMatch=next2.match(/^(-?\s*R\$\s*-?\d{1,3}(?:\.\d{3})*,\d{2}|-?\d{1,3}(?:\.\d{3})*,\d{2})$/i);
+        if(valMatch&&next1&&!parseFlexibleDate(next1,cycleKey)){
+          let val=parseFlexibleAmount(valMatch[1]);
+          if(Number.isFinite(val)&&val!==0){
+            if(/estorno|reembolso|credito/i.test(normBasic(next1))&&val>0)val=-val;
+            const ignore=IGNORE_LINE_RE.test(normBasic(next1));
+            out.push({date:dtOnly,description:next1,merchant:next1,value:val,installment:extractInstallment(next1),ignoredByRule:ignore});
+            i+=2;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function parseAnyStatement(text,filename,cycleKey){
+    const ext=String(filename||'').toLowerCase();
+    if(/<OFX|<STMTTRN>/i.test(text)||ext.endsWith('.ofx')||ext.endsWith('.qfx')){
+      const r=parseOFX(text);if(r.length)return {format:'OFX',items:r};
+    }
+    if(ext.endsWith('.csv')||ext.endsWith('.tsv')){
+      const r=parseCSV(text,cycleKey);if(r.length)return {format:'CSV',items:r};
+    }
+    const rFree=parseFreeText(text,cycleKey);
+    const rCsv=parseCSV(text,cycleKey);
+    if(rCsv.length>rFree.length&&rCsv.length>=1)return {format:'CSV',items:rCsv};
+    if(rFree.length)return {format:'Texto / Fatura',items:rFree};
+    if(rCsv.length)return {format:'CSV',items:rCsv};
+    return {format:'Desconhecido',items:[]};
+  }
+
+  let pdfJsPromise=null;
+  async function ensurePdfJs(){
+    if(window.pdfjsLib)return window.pdfjsLib;
+    if(!pdfJsPromise){
+      pdfJsPromise=new Promise((res,rej)=>{
+        const s=document.createElement('script');
+        s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        s.onload=()=>{
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          res(window.pdfjsLib);
+        };
+        s.onerror=()=>rej(new Error('Não foi possível carregar o leitor de PDF. Verifique a internet ou cole o texto da fatura.'));
+        document.head.appendChild(s);
+      });
+    }
+    return pdfJsPromise;
+  }
+
+  async function extractPdfText(arrayBuffer){
+    const pdfjs=await ensurePdfJs();
+    const doc=await pdfjs.getDocument({data:arrayBuffer}).promise;
+    const allLines=[];
+    for(let p=1;p<=doc.numPages;p++){
+      const page=await doc.getPage(p);
+      const content=await page.getTextContent();
+      const rows=[];
+      for(const it of content.items){
+        const str=String(it.str||'').trim();if(!str)continue;
+        const x=it.transform[4],y=it.transform[5];
+        let row=rows.find(r=>Math.abs(r.y-y)<=3.2);
+        if(!row){row={y,parts:[]};rows.push(row);}
+        row.parts.push({x,str});
+      }
+      rows.sort((a,b)=>b.y-a.y);
+      for(const r of rows){
+        r.parts.sort((a,b)=>a.x-b.x);
+        allLines.push(r.parts.map(pt=>pt.str).join('  '));
+      }
+    }
+    return allLines.join('\n');
+  }
+
+  // ==================== CONCILIAÇÃO 1-PARA-1 ====================
+  let ST={cardId:null,cycle:null,rawText:'',filename:'',format:'',rows:[],unmatchedPool:[],tab:'new',addedCount:0};
+
+  function grpOfCat(cat){
+    if(!cat)return 'all';
+    return budgetGroupDef(cat.budgetGroup)?cat.budgetGroup:'none';
+  }
+
+  function reconcileItems(parsedItems,cardId,cycleKey){
+    const card=db.cards.find(c=>String(c.id)===String(cardId));
+    if(!card)return [];
+    const prevC=shiftStatementMonth(cycleKey,-1),nextC=shiftStatementMonth(cycleKey,1);
+    const pool=(db.transactions||[]).filter(t=>{
+      if(!t||t.virtualCardStatement||t.transfer||t.type!=='despesa')return false;
+      if(t.cardId){
+        if(String(t.cardId)!==String(card.id))return false;
+        const cyc=transactionCardBillingMonth(t,card);
+        return cyc===cycleKey||cyc===prevC||cyc===nextC;
+      }
+      const mk=monthKey(t.date);
+      return mk===cycleKey||mk===prevC||mk===nextC;
+    });
+
+    const rows=parsedItems.map((it,idx)=>{
+      const rawMerchant=String(it.merchant||it.description||'').trim();
+      const rawDesc=String(it.description||'').trim();
+      const pre=findPrefillFromHistory(rawMerchant||rawDesc,card);
+      const explicitHolder=(card.hasAdditional&&it.holderHint&&normBasic(it.holderHint).includes(normBasic(card.additionalName||'adicional')))?'additional':'';
+      let prefillDesc=rawDesc;
+      if(pre?.friendlyDesc){
+        prefillDesc=it.installment?`${pre.friendlyDesc} (${it.installment.cur}/${it.installment.tot})`:pre.friendlyDesc;
+      }
+      return {
+        idx,
+        date:it.date,
+        merchant:rawMerchant,
+        description:prefillDesc,
+        descTouched:false,
+        value:Number(it.value)||0,
+        installment:it.installment||null,
+        holder:explicitHolder||pre?.holder||'principal',
+        groupFilter:pre?.cat?grpOfCat(pre.cat):'all',
+        categoryId:pre?.cat?pre.cat.id:'',
+        catTouched:false,
+        prefillSource:pre?pre.source:'', // 'history' | 'keyword' | ''
+        prefillCatName:pre?.cat?pre.cat.name:'',
+        showManualLink:false,
+        status:it.ignoredByRule?'ignored':'new', // 'new' | 'review' | 'matched' | 'ignored' | 'added'
+        addedLabel:'',
+        match:null
+      };
+    });
+
+    const pairs=[];
+    rows.forEach(r=>{
+      if(r.status==='ignored')return;
+      pool.forEach(tx=>{
+        const m=scoreMatch(r,tx,card,cycleKey);
+        if(m)pairs.push({rowIdx:r.idx,txId:tx.id,m});
+      });
+    });
+    pairs.sort((a,b)=>b.m.score-a.m.score||a.m.dDiff-b.m.dDiff);
+
+    const usedRows=new Set(),usedTxs=new Set();
+    for(const p of pairs){
+      if(usedRows.has(p.rowIdx)||usedTxs.has(p.txId))continue;
+      usedRows.add(p.rowIdx);
+      usedTxs.add(p.txId);
+      const r=rows[p.rowIdx];
+      r.match=p.m;
+      r.status=p.m.confidence==='high'?'matched':'review';
+    }
+
+    // Guarda lançamentos do cartão neste ciclo que ainda não casaram com nenhuma linha do extrato
+    // (permite que o usuário vincule manualmente caso tenha lançado com outro nome/data!)
+    ST.unmatchedPool=pool.filter(t=>t.cardId&&String(t.cardId)===String(card.id)&&transactionCardBillingMonth(t,card)===cycleKey&&!usedTxs.has(t.id));
+    return rows;
+  }
+
+  function refreshUnmatchedPool(){
+    const card=db.cards.find(c=>String(c.id)===String(ST.cardId));
+    if(!card){ST.unmatchedPool=[];return;}
+    const matchedIds=new Set(ST.rows.filter(r=>r.match?.tx&&(r.status==='matched'||r.status==='review')).map(r=>String(r.match.tx.id)));
+    ST.unmatchedPool=cardTransactions(card.id,ST.cycle).filter(t=>!matchedIds.has(String(t.id)));
+  }
+
+  // ==================== INTERFACE DO MODAL ====================
+  function cycleOptionsHtml(cardId,selectedCycle){
+    const c=db.cards.find(x=>String(x.id)===String(cardId));
+    const base=selectedCycle||suggestedCardStatementMonth(cardId,selectedMonthKey());
+    const opts=[];
+    for(let i=-4;i<=3;i++)opts.push(shiftStatementMonth(base,i));
+    return opts.map(m=>`<option value="${m}" ${m===base?'selected':''}>${monthLabel(m)}${c?` · vence ${fmtDate(cardStatementDueDate(c,m))}`:''}</option>`).join('');
+  }
+
+  function groupSelectOptionsHtml(selectedGrp){
+    return `<option value="all" ${(!selectedGrp||selectedGrp==='all')?'selected':''}>Todos os grupos</option>`+
+      budgetGroups().map(g=>`<option value="${g.key}" ${selectedGrp===g.key?'selected':''}>${g.icon} ${esc(g.name)}</option>`).join('')+
+      `<option value="none" ${selectedGrp==='none'?'selected':''}>❔ Sem grupo</option>`;
+  }
+
+  function catSelectOptionsHtml(selectedGrp,selectedCatId){
+    const pendCat=db.categories.find(c=>c.type==='despesa'&&normBasic(c.name)==='a classificar');
+    const byName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{sensitivity:'base'});
+    const groups=selectedGrp&&selectedGrp!=='all'
+      ?(selectedGrp==='none'?[{key:'',name:'Sem grupo',icon:'❔'}]:budgetGroups().filter(g=>g.key===selectedGrp))
+      :[...budgetGroups(),{key:'',name:'Sem grupo',icon:'❔'}];
+    const html=groups.map(g=>{
+      const list=db.categories.filter(c=>c.type==='despesa'&&(!pendCat||c.id!==pendCat.id)&&(budgetGroupDef(c.budgetGroup)?c.budgetGroup:'')===g.key).sort(byName);
+      if(!list.length)return '';
+      return `<optgroup label="${esc(g.icon+' '+g.name)}">${list.map(c=>`<option value="${c.id}" ${String(c.id)===String(selectedCatId)?'selected':''}>${esc((c.icon||defaultCategoryIcon(c.name))+' '+c.name)}</option>`).join('')}</optgroup>`;
+    }).join('');
+    return `<option value="" ${!selectedCatId?'selected':''}>Escolha a categoria…</option>`+html;
+  }
+
+  window.openStatementImport=function(cardId,cycle){
+    const cardsList=[...db.cards].sort((a,b)=>(a.order??0)-(b.order??0));
+    if(!cardsList.length)return toast('Cadastre um cartão de crédito primeiro.');
+    const c=db.cards.find(x=>String(x.id)===String(cardId))||cardsList[0];
+    const cyc=cycle||suggestedCardStatementMonth(c.id,selectedMonthKey());
+    ST={cardId:c.id,cycle:cyc,rawText:'',filename:'',format:'',rows:[],unmatchedPool:[],tab:'new',addedCount:0};
+    openModal('📥 Conciliar extrato da fatura',`<div class="st167-wrap" id="st167Root"></div>`);
+    document.querySelector('#modal .modalbox')?.classList.add('stmt167-wide');
+    paintStatementModal();
+  };
+
+  const oClose=closeModal;
+  closeModal=function(){
+    document.querySelector('#modal .modalbox')?.classList.remove('stmt167-wide');
+    return oClose.apply(this,arguments);
+  };
+
+  function paintStatementModal(){
+    const root=document.getElementById('st167Root');if(!root)return;
+    const listScroll=root.querySelector('.st167-list')?.scrollTop||0;
+    const cardsList=[...db.cards].sort((a,b)=>(a.order??0)-(b.order??0));
+    const card=db.cards.find(c=>String(c.id)===String(ST.cardId))||cardsList[0];
+    const hasAdditional=!!(card&&(card.hasAdditional||card.additionalName));
+    refreshUnmatchedPool();
+
+    const cNew=ST.rows.filter(r=>r.status==='new');
+    const cRev=ST.rows.filter(r=>r.status==='review');
+    const cOk=ST.rows.filter(r=>r.status==='matched'||r.status==='added');
+    const cIgn=ST.rows.filter(r=>r.status==='ignored');
+
+    if(ST.rows.length&&ST.tab==='new'&&!cNew.length&&cRev.length)ST.tab='review';
+
+    const sumVal=arr=>arr.reduce((s,x)=>s+(Number(x.value)||0),0);
+
+    let filtered=ST.rows;
+    if(ST.tab==='new')filtered=cNew;
+    else if(ST.tab==='review')filtered=cRev;
+    else if(ST.tab==='matched')filtered=cOk;
+    else if(ST.tab==='ignored')filtered=cIgn;
+
+    root.innerHTML=`
+      <div class="st167-top">
+        <label style="font-size:12px;color:var(--muted);display:grid;gap:5px">Cartão de crédito
+          <select id="st167Card" onchange="st167ChangeCard(this.value)" style="min-height:42px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff">
+            ${cardsList.map(x=>`<option value="${x.id}" ${String(x.id)===String(card.id)?'selected':''}>💳 ${esc(x.name)}</option>`).join('')}
+          </select>
+        </label>
+        <label style="font-size:12px;color:var(--muted);display:grid;gap:5px">Ciclo da fatura
+          <select id="st167Cycle" onchange="st167ChangeCycle(this.value)" style="min-height:42px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff">
+            ${cycleOptionsHtml(card.id,ST.cycle)}
+          </select>
+        </label>
+        <div style="font-size:12px;color:var(--muted);display:grid;gap:5px;align-content:end">
+          <button type="button" class="btn" style="min-height:42px" onclick="document.getElementById('st167PasteWrap').hidden=!document.getElementById('st167PasteWrap').hidden">📋 Colar texto da fatura</button>
+        </div>
+      </div>
+
+      <div class="st167-drop" id="st167Drop" onclick="document.getElementById('st167File').click()">
+        <b>📂 Toque para escolher o extrato ou arraste aqui</b>
+        <small>Aceita <b>.OFX</b>, <b>.QFX</b>, <b>.CSV</b>, <b>.PDF</b> (fatura digital) ou <b>.TXT</b>. O app separa o que já foi lançado, <b>pré-preenche</b> o que já conhece do seu histórico e aguarda sua confirmação item a item.${ST.filename?`<br><span style="color:var(--primary);font-weight:700">Arquivo lido: ${esc(ST.filename)} (${esc(ST.format)})</span>`:''}</small>
+        <input type="file" id="st167File" accept=".ofx,.qfx,.csv,.tsv,.txt,.pdf,application/pdf,text/csv,text/plain" hidden onchange="st167ReadFile(this)">
+      </div>
+
+      <div class="st167-paste" id="st167PasteWrap" ${ST.rawText&&!ST.filename?'':'hidden'}>
+        <textarea id="st167Text" placeholder="Cole aqui as linhas copiadas do PDF ou do aplicativo do banco (ex.: 14/12  IFD*RESTAURANTE  R$ 68,90)…">${esc(ST.rawText)}</textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="btn primary" onclick="st167ParsePasted()">🔍 Verificar o que já foi lançado</button>
+        </div>
+      </div>
+
+      ${ST.rows.length?`
+        <div class="st167-kpis">
+          <div class="st167-kpi new"><small>🆕 Faltam confirmar (${cNew.length})</small><b class="red">${money(sumVal(cNew))}</b></div>
+          <div class="st167-kpi rev"><small>🔎 Possíveis pares (${cRev.length})</small><b class="blue">${money(sumVal(cRev))}</b></div>
+          <div class="st167-kpi ok"><small>✅ Já no app (${cOk.length})</small><b class="green">${money(sumVal(cOk))}</b></div>
+          <div class="st167-kpi ign"><small>⏭️ Ignorados (${cIgn.length})</small><b>${cIgn.length} item(ns)</b></div>
+        </div>
+
+        <div class="st167-tools">
+          <div class="st167-tabs">
+            <button type="button" class="st167-tab ${ST.tab==='new'?'on':''}" onclick="st167SetTab('new')">🆕 Faltam confirmar (${cNew.length})</button>
+            ${cRev.length?`<button type="button" class="st167-tab ${ST.tab==='review'?'on':''}" onclick="st167SetTab('review')">🔎 Conferir (${cRev.length})</button>`:''}
+            <button type="button" class="st167-tab ${ST.tab==='matched'?'on':''}" onclick="st167SetTab('matched')">✅ Já no app (${cOk.length})</button>
+            <button type="button" class="st167-tab ${ST.tab==='all'?'on':''}" onclick="st167SetTab('all')">Todos (${ST.rows.length})</button>
+            ${cIgn.length?`<button type="button" class="st167-tab ${ST.tab==='ignored'?'on':''}" onclick="st167SetTab('ignored')">⏭️ Ignorados (${cIgn.length})</button>`:''}
+          </div>
+          ${cNew.length?`<button type="button" class="btn" style="padding:6px 11px;font-size:12px" onclick="st167SendAllToPending()" title="Envia todas as restantes para a fila 🏷️ A classificar para categorizar depois">🏷️ Enviar ${cNew.length} p/ "A classificar"</button>`:''}
+        </div>
+
+        <div class="st167-list">
+          ${filtered.map(r=>renderStmtRow(r,card,hasAdditional)).join('')||`<div class="empty">${ST.tab==='new'?'🎉 Todas as compras deste extrato já foram lançadas ou conciliadas!':'Nenhum item nesta aba.'}</div>`}
+        </div>
+
+        <div class="st167-foot">
+          <div class="muted" style="font-size:12.5px">
+            ${cNew.length?`Restam <b>${cNew.length}</b> despesa(s) para você revisar e confirmar.`:'✅ Tudo revisado neste extrato.'}
+          </div>
+          <div class="actions">
+            <button type="button" class="btn primary" onclick="st167Finish()">Fechar e ver fatura</button>
+          </div>
+        </div>
+      `:`<div class="muted" style="font-size:12.5px;line-height:1.5">
+        <b>Como funciona:</b> o app cruza <b>estabelecimento</b>, <b>valor</b>, <b>data</b> e <b>parcela</b> com o que você já lançou. As compras que já existem ficam em <b>✅ Já no app</b>; as que faltam vêm com <b>descrição e categoria pré-preenchidas</b> a partir de transações anteriores (mas só são lançadas quando você confirmar), ou podem ser vinculadas a um lançamento já feito com outro nome.
+      </div>`}
+    `;
+
+    const listEl=root.querySelector('.st167-list');
+    if(listEl&&listScroll)listEl.scrollTop=listScroll;
+
+    const drop=document.getElementById('st167Drop');
+    if(drop){
+      ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag');}));
+      ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag');}));
+      drop.addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];if(f)processStmtFile(f);});
+    }
+  }
+
+  function renderStmtRow(r,card,hasAdditional){
+    const isCreditRefund=r.value<0;
+    const valTxt=(isCreditRefund?'− ':'')+money(Math.abs(r.value));
+    const badge=r.status==='added'?`<span class="st167-badge ok">✓ Confirmada (${esc(r.addedLabel)})</span>`
+      :r.status==='matched'?'<span class="st167-badge ok">✅ Já lançado no app</span>'
+      :r.status==='review'?'<span class="st167-badge rev">🔎 Possível correspondência</span>'
+      :r.status==='ignored'?'<span class="st167-badge ign">⏭️ Ignorado</span>'
+      :`<span class="st167-badge new">${isCreditRefund?'↩️ Estorno / Crédito não lançado':'🆕 Aguardando confirmação'}</span>`;
+
+    let matchHtml='';
+    if(r.match&&r.status!=='new'&&r.status!=='added'){
+      const t=r.match.tx;
+      const where=t.cardId?`💳 ${cardName(t.cardId)} (${monthLabel(transactionCardBillingMonth(t,card))})`:`🏦 ${accountName(t.accountId)} (débito/conta)`;
+      let btns='';
+      if(r.status==='review'){
+        btns=`<div class="st167-match-btns">
+          <button type="button" class="btn primary" style="padding:5px 10px;font-size:12px" onclick="st167ConfirmMatch(${r.idx},false)">✓ Aproveitar lançamento existente</button>
+          ${!r.match.exactVal&&!r.match.wrongMode?`<button type="button" class="btn" style="padding:5px 10px;font-size:12px" onclick="st167ConfirmMatch(${r.idx},true)">↻ Aproveitar e atualizar valor p/ ${money(r.value)}</button>`:''}
+          <button type="button" class="btn" style="padding:5px 10px;font-size:12px" onclick="st167TreatAsNew(${r.idx})">＋ Não é o mesmo (lançar novo)</button>
+        </div>`;
+      }else if(r.status==='matched'){
+        btns=`<div class="st167-match-btns">
+          ${t.confirmed!==true?`<button type="button" class="btn primary" style="padding:5px 10px;font-size:12px" onclick="st167ConfirmMatch(${r.idx},false)">✓ Confirmar pendente no app</button>`:''}
+          <button type="button" class="btn" style="padding:5px 10px;font-size:12px" onclick="st167TreatAsNew(${r.idx})" title="Desfaz o par automático caso seja outra compra diferente">Desvincular</button>
+        </div>`;
+      }
+      matchHtml=`<div class="st167-match">
+        <div>Já lançado no app: <b>${esc(t.description)}</b> · <b>${money(t.value)}</b> em ${fmtDate(t.date)} · ${esc(where)} (${esc(catName(t.categoryId))}) · <i>${esc(r.match.reasons.join(', '))}</i></div>
+        ${btns}
+      </div>`;
+    }
+
+    let actionArea='';
+    if(r.status==='new'){
+      let prefillTag='';
+      if(r.categoryId&&r.prefillSource==='history'){
+        prefillTag=`<div class="st167-sug">✨ Pré-preenchido do seu histórico anterior — confira e confirme abaixo</div>`;
+      }else if(r.categoryId&&r.prefillSource==='session'){
+        prefillTag=`<div class="st167-sug">✨ Pré-preenchido igual ao estabelecimento que você acabou de classificar</div>`;
+      }else if(r.categoryId&&r.prefillSource==='keyword'){
+        prefillTag=`<div class="st167-sug kw">💡 Categoria sugerida pelo nome do estabelecimento — confira antes de confirmar</div>`;
+      }
+
+      // Opção para aproveitar uma transação já feita na fatura que tinha nome/valor diferente e ainda não casou com outra linha
+      const candidates=[...ST.unmatchedPool].sort((a,b)=>Math.abs(Number(a.value)-r.value)-Math.abs(Number(b.value)-r.value));
+      const linkArea=candidates.length?(r.showManualLink?`
+        <div class="st167-link-row">
+          <select id="st167LinkSel_${r.idx}">
+            <option value="">Escolha qual lançamento já existente no app corresponde a este item…</option>
+            ${candidates.map(t=>`<option value="${t.id}">${fmtDate(t.date)} · ${esc(t.description)} · ${money(t.value)} (${esc(catName(t.categoryId))})</option>`).join('')}
+          </select>
+          <button type="button" class="btn primary" style="padding:6px 11px;font-size:12.5px" onclick="st167LinkExisting(${r.idx},false)">🔗 Aproveitar</button>
+          <button type="button" class="btn" style="padding:6px 11px;font-size:12.5px" onclick="st167LinkExisting(${r.idx},true)" title="Aproveita o lançamento existente e ajusta o valor dele para o valor do extrato">🔗 Aproveitar + ajustar valor</button>
+          <button type="button" class="btn" style="padding:6px 9px;font-size:12.5px" onclick="st167ToggleManualLink(${r.idx},false)">×</button>
+        </div>`
+        :`<div><button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;color:#475569" onclick="st167ToggleManualLink(${r.idx},true)">🔗 Já lancei esta compra no app com outro nome (${candidates.length} disponível${candidates.length>1?'is':''} na fatura)</button></div>`
+      ):'';
+
+      actionArea=`
+        ${prefillTag}
+        <div class="st167-controls ${hasAdditional?'with-holder':''}">
+          <input type="text" value="${esc(r.description)}" placeholder="Descrição da despesa" oninput="st167EditDesc(${r.idx},this.value)">
+          <select onchange="st167EditGroup(${r.idx},this.value)">${groupSelectOptionsHtml(r.groupFilter)}</select>
+          <select class="${r.categoryId?'prefilled':'need-cat'}" onchange="st167EditCat(${r.idx},this.value)">${catSelectOptionsHtml(r.groupFilter,r.categoryId)}</select>
+          ${hasAdditional?`<select onchange="st167EditHolder(${r.idx},this.value)"><option value="principal" ${r.holder==='principal'?'selected':''}>Principal</option><option value="additional" ${r.holder==='additional'?'selected':''}>${esc(card.additionalName||'Adicional')}</option></select>`:''}
+        </div>
+        ${linkArea}
+        <div class="st167-item-actions">
+          <button type="button" class="btn" onclick="st167IgnoreRow(${r.idx})">Ignorar</button>
+          <button type="button" class="btn" onclick="st167AddSingle(${r.idx},true)" title="Lança na fatura dentro de 🏷️ A classificar para você decidir a categoria depois">🏷️ Deixar em "A classificar"</button>
+          <button type="button" class="btn primary" onclick="st167AddSingle(${r.idx},false)">✓ Confirmar e lançar</button>
+        </div>`;
+    }else if(r.status==='ignored'){
+      actionArea=`<div class="st167-item-actions"><button type="button" class="btn" onclick="st167TreatAsNew(${r.idx})">↩ Mover para "Faltam confirmar"</button></div>`;
+    }
+
+    return `<div class="st167-item st-${r.status}">
+      <div class="st167-row1">
+        <div class="st167-title">
+          <b>${esc(r.merchant||r.description)}</b>
+          <div class="st167-sub">
+            <span>📅 ${fmtDate(r.date)}</span>
+            ${r.installment?`<span>🔢 Parcela ${r.installment.cur}/${r.installment.tot}</span>`:''}
+            ${badge}
+          </div>
+        </div>
+        <span class="st167-val ${isCreditRefund?'green':'red'}">${valTxt}</span>
+      </div>
+      ${matchHtml}
+      ${actionArea}
+    </div>`;
+  }
+
+  function rerunReconcile(){
+    if(!ST.rawText)return paintStatementModal();
+    const res=parseAnyStatement(ST.rawText,ST.filename,ST.cycle);
+    ST.format=res.format;
+    ST.rows=reconcileItems(res.items,ST.cardId,ST.cycle);
+    ST.tab=ST.rows.some(r=>r.status==='new')?'new':'all';
+    paintStatementModal();
+  }
+
+  window.st167ChangeCard=function(cid){
+    ST.cardId=cid;
+    ST.cycle=suggestedCardStatementMonth(cid,selectedMonthKey());
+    rerunReconcile();
+  };
+  window.st167ChangeCycle=function(cyc){
+    ST.cycle=cyc;
+    rerunReconcile();
+  };
+  window.st167SetTab=function(t){ST.tab=t;paintStatementModal();};
+  window.st167EditDesc=function(idx,v){
+    const r=ST.rows[idx];if(!r)return;
+    r.description=String(v||'').trim()||r.merchant;
+    r.descTouched=true;
+  };
+  window.st167EditGroup=function(idx,g){
+    const r=ST.rows[idx];if(!r)return;
+    r.groupFilter=g;
+    if(r.categoryId){
+      const c=db.categories.find(x=>String(x.id)===String(r.categoryId));
+      if(!c||!categoryInGroup(c,g))r.categoryId='';
+    }
+    paintStatementModal();
+  };
+  window.st167EditCat=function(idx,v){
+    const r=ST.rows[idx];if(!r)return;
+    r.categoryId=v?Number(v)||v:'';
+    r.catTouched=true;
+    r.prefillSource='';
+    if(r.categoryId){
+      const c=db.categories.find(x=>String(x.id)===String(r.categoryId));
+      if(c)r.groupFilter=grpOfCat(c);
+    }
+    paintStatementModal();
+  };
+  window.st167EditHolder=function(idx,v){if(ST.rows[idx])ST.rows[idx].holder=v==='additional'?'additional':'principal';};
+  window.st167IgnoreRow=function(idx){if(ST.rows[idx]){ST.rows[idx].status='ignored';paintStatementModal();}};
+  window.st167TreatAsNew=function(idx){
+    const r=ST.rows[idx];if(!r)return;
+    r.status='new';
+    r.match=null;
+    ST.tab='new';
+    paintStatementModal();
+  };
+  window.st167ToggleManualLink=function(idx,show){
+    const r=ST.rows[idx];if(!r)return;
+    r.showManualLink=!!show;
+    paintStatementModal();
+  };
+
+  // Vincula manualmente a linha do extrato a um lançamento já feito no app (ex.: lançado com outro nome)
+  window.st167LinkExisting=async function(idx,updateVal){
+    const r=ST.rows[idx];if(!r)return;
+    const sel=document.getElementById('st167LinkSel_'+idx);
+    const txId=sel?.value;
+    if(!txId)return toast('Selecione o lançamento já existente na lista.');
+    const tx=db.transactions.find(t=>String(t.id)===String(txId));
+    if(!tx)return toast('Lançamento não encontrado.');
+    tx.confirmed=true;
+    tx.modeChecked=true;
+    if(r.merchant)tx.merchant=String(r.merchant).slice(0,120); // salva o nome da fatura para o app lembrar da próxima vez!
+    if(updateVal&&Number.isFinite(r.value)&&r.value!==0)tx.value=r.value;
+    if(!await save())return;
+    r.match={tx,score:100,confidence:'high',exactVal:Math.abs(Number(tx.value)-r.value)<=0.02,reasons:['vinculado manualmente por você']};
+    r.status='matched';
+    r.showManualLink=false;
+    paintStatementModal();
+    render();
+    toast(`Vinculado a "${tx.description}"${updateVal?' com valor atualizado':''}!`);
+  };
+
+  window.st167ConfirmMatch=async function(idx,updateValue){
+    const r=ST.rows[idx];if(!r||!r.match?.tx)return;
+    const tx=r.match.tx;
+    tx.confirmed=true;
+    tx.modeChecked=true;
+    if(!tx.merchant&&r.merchant)tx.merchant=String(r.merchant).slice(0,120);
+    if(updateValue&&Number.isFinite(r.value)&&r.value!==0)tx.value=r.value;
+    if(!await save())return;
+    r.status='matched';
+    r.match.exactVal=true;
+    paintStatementModal();
+    render();
+    toast(updateValue?`Valor atualizado para ${money(r.value)} e confirmado.`:'Lançamento existente aproveitado e confirmado.');
+  };
+
+  function buildNewTxFromRow(r,card,catId){
+    const isRefund=r.value<0;
+    const naturalCycle=cardBillingMonth(r.date,card);
+    const forceCycle=naturalCycle!==ST.cycle?{automationBillingMonth:ST.cycle,automationBillingDate:r.date,automationBillingCardId:card.id}:{};
+    return {
+      id:uid(),
+      type:'despesa',
+      date:r.date,
+      description:String(r.description||r.merchant||'Compra no cartão').slice(0,200),
+      merchant:String(r.merchant||'').slice(0,120)||undefined,
+      value:r.value,
+      cardId:card.id,
+      cardHolder:r.holder||'principal',
+      accountId:Number(card.accountId)||0,
+      categoryId:Number(catId)||catId,
+      confirmed:true,
+      modeChecked:true,
+      ...(isRefund?{invoiceAdjust:true}:{}),
+      ...(r.installment?{installment:r.installment.cur,totalInstallments:r.installment.tot}:{}),
+      ...forceCycle
+    };
+  }
+
+  // Confirma e grava UMA despesa por vez + propaga pré-preenchimento para outras compras iguais ainda abertas na lista
+  window.st167AddSingle=async function(idx,toPendingClassify){
+    const r=ST.rows[idx];if(!r)return;
+    const card=db.cards.find(c=>String(c.id)===String(ST.cardId));
+    if(!card)return toast('Cartão inválido.');
+    let cat=null;
+    if(toPendingClassify){
+      cat=await ensurePendingCategory();
+    }else{
+      if(!r.categoryId)return toast('Escolha a categoria desta despesa antes de confirmar (ou clique em Deixar em "A classificar").');
+      cat=db.categories.find(c=>String(c.id)===String(r.categoryId));
+      if(!cat)return toast('Escolha uma categoria válida.');
+    }
+    const tx=buildNewTxFromRow(r,card,cat.id);
+    db.transactions.push(tx);
+    if(!await save())return;
+    r.status='added';
+    r.addedLabel=cat.name;
+    ST.addedCount++;
+
+    // Aprendizado imediato na sessão: se houver outras compras do mesmo estabelecimento ainda em "new", pré-preenche para você!
+    if(!toPendingClassify){
+      const baseDesc=String(r.description||'').replace(/\s*\(\d+\/\d+\)\s*$/,'').trim();
+      const hasCustomDesc=baseDesc&&normBasic(baseDesc)!==normBasic(r.merchant);
+      ST.rows.forEach(other=>{
+        if(other.status!=='new'||other.idx===r.idx)return;
+        if(nameSimilarity(r.merchant||r.description,other.merchant||other.description)>=0.86){
+          if(!other.catTouched){
+            other.categoryId=cat.id;
+            other.groupFilter=grpOfCat(cat);
+            other.prefillSource='session';
+          }
+          if(!other.descTouched&&hasCustomDesc){
+            other.description=other.installment?`${baseDesc} (${other.installment.cur}/${other.installment.tot})`:baseDesc;
+          }
+        }
+      });
+    }
+
+    paintStatementModal();
+    render();
+    toast(toPendingClassify?`Enviada para 🏷️ A classificar (${money(r.value)}).`:`✓ Confirmada em ${cat.name} (${money(r.value)}).`);
+  };
+
+  window.st167SendAllToPending=async function(){
+    const news=ST.rows.filter(r=>r.status==='new');
+    if(!news.length)return;
+    const card=db.cards.find(c=>String(c.id)===String(ST.cardId));
+    if(!card)return;
+    const total=news.reduce((s,x)=>s+(Number(x.value)||0),0);
+    if(!confirm(`Enviar as ${news.length} despesa(s) restante(s) (${money(total)}) para a fila "🏷️ A classificar"?
+
+Elas ficarão salvas na fatura em "A classificar" para você categorizar uma por uma depois.`))return;
+    const pendCat=await ensurePendingCategory();
+    for(const r of news){
+      db.transactions.push(buildNewTxFromRow(r,card,pendCat.id));
+      r.status='added';
+      r.addedLabel=pendCat.name;
+      ST.addedCount++;
+    }
+    if(!await save())return;
+    paintStatementModal();
+    render();
+    toast(`${news.length} despesa(s) enviada(s) para 🏷️ A classificar.`);
+  };
+
+  window.st167Finish=function(){
+    const cid=ST.cardId,cyc=ST.cycle;
+    closeModal();
+    render();
+    if(cid)openCardStatement(cid,cyc);
+  };
+
+  window.st167ReadFile=function(inp){
+    const f=inp.files?.[0];if(!f)return;
+    processStmtFile(f);
+    inp.value='';
+  };
+
+  async function processStmtFile(file){
+    try{
+      ST.filename=file.name;
+      const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+      let text='';
+      if(isPdf){
+        toast('Lendo páginas do PDF da fatura…');
+        const buf=await file.arrayBuffer();
+        text=await extractPdfText(buf);
+      }else{
+        const buf=await file.arrayBuffer();
+        text=new TextDecoder('utf-8').decode(buf);
+        if(text.includes('\uFFFD'))text=new TextDecoder('windows-1252').decode(buf);
+      }
+      ST.rawText=text;
+      const res=parseAnyStatement(text,file.name,ST.cycle);
+      ST.format=isPdf?('PDF · '+res.format):res.format;
+      if(!res.items.length){
+        ST.rows=[];
+        paintStatementModal();
+        document.getElementById('st167PasteWrap').hidden=false;
+        return toast('Não reconheci lançamentos automaticamente neste arquivo. Confira ou ajuste o texto abaixo.');
+      }
+      const card=db.cards.find(c=>String(c.id)===String(ST.cardId));
+      if(card&&card.close){
+        const counts={};
+        res.items.filter(x=>!x.ignoredByRule).forEach(x=>{const m=cardBillingMonth(x.date,card);counts[m]=(counts[m]||0)+1;});
+        const bestCycle=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+        if(bestCycle&&counts[bestCycle]>=res.items.filter(x=>!x.ignoredByRule).length*0.6)ST.cycle=bestCycle;
+      }
+      ST.rows=reconcileItems(res.items,ST.cardId,ST.cycle);
+      ST.tab=ST.rows.some(r=>r.status==='new')?'new':(ST.rows.some(r=>r.status==='review')?'review':'matched');
+      paintStatementModal();
+      const news=ST.rows.filter(r=>r.status==='new').length;
+      toast(`${ST.rows.length} linha(s) verificada(s) · ${news} aguardando sua confirmação.`);
+    }catch(e){
+      console.error('Importação de fatura:',e);
+      toast('Falha ao ler arquivo: '+(e?.message||e));
+    }
+  }
+
+  window.st167ParsePasted=function(){
+    const txt=document.getElementById('st167Text')?.value||'';
+    if(!txt.trim())return toast('Cole o texto do extrato primeiro.');
+    ST.filename='';
+    ST.rawText=txt;
+    const res=parseAnyStatement(txt,'texto.txt',ST.cycle);
+    ST.format=res.format;
+    if(!res.items.length)return toast('Nenhuma linha com data, descrição e valor (ex.: 15/12 Padaria 25,90) foi reconhecida.');
+    ST.rows=reconcileItems(res.items,ST.cardId,ST.cycle);
+    ST.tab=ST.rows.some(r=>r.status==='new')?'new':(ST.rows.some(r=>r.status==='review')?'review':'matched');
+    paintStatementModal();
+    toast(`${ST.rows.length} item(ns) verificado(s).`);
+  };
+
+  // ==================== BOTÕES DE ATALHO NAS TELAS ====================
+  const oOpenStmt=openCardStatement;
+  openCardStatement=function(cardId,m){
+    const r=oOpenStmt.apply(this,arguments);
+    try{
+      const cyc=m||suggestedCardStatementMonth(cardId,selectedMonthKey());
+      const payBar=document.querySelector('#modalBody .invoice-pay-bar');
+      if(payBar&&!document.querySelector('#modalBody .st167-open-btn')){
+        payBar.insertAdjacentHTML('afterend',`<div class="st167-btn-bar"><button type="button" class="btn primary st167-open-btn" style="width:100%" onclick="openStatementImport('${esc(String(cardId))}','${esc(String(cyc))}')">📥 Conciliar extrato desta fatura (OFX, CSV, PDF ou texto)</button></div>`);
+      }
+    }catch(e){console.warn('v167 stmt btn:',e);}
+    return r;
+  };
+
+  const oCards=cards;
+  cards=function(){
+    oCards.apply(this,arguments);
+    try{
+      const top=document.getElementById('topActions');
+      if(top&&db.cards.length&&!top.querySelector('.st167-top-btn')){
+        top.insertAdjacentHTML('beforeend',`<button class="btn st167-top-btn" onclick="openStatementImport()">📥 Conciliar fatura</button>`);
+      }
+      const k=selectedMonthKey();
+      const list=[...db.cards].sort((a,b)=>(a.order??0)-(b.order??0));
+      const els=[...document.querySelectorAll('#content .grid.g2 > .card')].filter(el=>el.querySelector('.cc142'));
+      els.forEach((el,i)=>{
+        const c=list[i];if(!c||el.querySelector('.st167-card-btn'))return;
+        const actDiv=[...el.querySelectorAll(':scope > div')].pop();
+        if(actDiv)actDiv.insertAdjacentHTML('beforeend',` <button class="btn st167-card-btn" onclick="openStatementImport('${c.id}','${k}')">📥 Conciliar extrato</button>`);
+      });
+    }catch(e){console.warn('v167 cards btn:',e);}
+  };
+
+  const oTx=transactions;
+  transactions=function(){
+    oTx.apply(this,arguments);
+    try{
+      if(!db.cards.length)return;
+      const k=selectedMonthKey();
+      const foldBody=document.querySelector('#content details.tx-fold[data-fold="bills"] .tx-fold-body');
+      if(foldBody&&!foldBody.querySelector('.st167-tx-btn')){
+        foldBody.insertAdjacentHTML('afterbegin',`<div style="margin:0 0 10px"><button type="button" class="btn st167-tx-btn" onclick="openStatementImport(null,'${k}')">📥 Conciliar extrato do cartão com o mês</button></div>`);
+      }
+    }catch(e){console.warn('v167 tx btn:',e);}
+  };
+
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v167';};
+})();
+</script>
 </body>
 </html>
