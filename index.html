@@ -8152,15 +8152,17 @@ tr.paid-row{border-left:0!important}
     const card=db.cards.find(c=>String(c.id)===String(cardId));
     if(!card)return [];
     const prevC=shiftStatementMonth(cycleKey,-1),nextC=shiftStatementMonth(cycleKey,1);
+    const itemCycles=new Set([cycleKey,prevC,nextC]);
+    parsedItems.forEach(it=>{if(it?.date&&card)itemCycles.add(cardBillingMonth(it.date,card));});
     const pool=(db.transactions||[]).filter(t=>{
       if(!t||t.virtualCardStatement||t.transfer||t.type!=='despesa')return false;
       if(t.cardId){
         if(String(t.cardId)!==String(card.id))return false;
         const cyc=transactionCardBillingMonth(t,card);
-        return cyc===cycleKey||cyc===prevC||cyc===nextC;
+        return itemCycles.has(cyc);
       }
       const mk=monthKey(t.date);
-      return mk===cycleKey||mk===prevC||mk===nextC;
+      return itemCycles.has(mk);
     });
 
     const rows=parsedItems.map((it,idx)=>{
@@ -8186,6 +8188,7 @@ tr.paid-row{border-left:0!important}
         catTouched:false,
         prefillSource:pre?pre.source:'', // 'history' | 'keyword' | ''
         prefillCatName:pre?.cat?pre.cat.name:'',
+        targetCycle:ST.forceSingleCycle?cycleKey:(cardBillingMonth(it.date,card)||cycleKey),
         showManualLink:false,
         status:it.ignoredByRule?'ignored':'new', // 'new' | 'review' | 'matched' | 'ignored' | 'added'
         addedLabel:'',
@@ -8197,7 +8200,7 @@ tr.paid-row{border-left:0!important}
     rows.forEach(r=>{
       if(r.status==='ignored')return;
       pool.forEach(tx=>{
-        const m=scoreMatch(r,tx,card,cycleKey);
+        const m=scoreMatch(r,tx,card,r.targetCycle||cycleKey);
         if(m)pairs.push({rowIdx:r.idx,txId:tx.id,m});
       });
     });
@@ -8227,12 +8230,12 @@ tr.paid-row{border-left:0!important}
   }
 
   // ==================== INTERFACE DO MODAL ====================
-  function cycleOptionsHtml(cardId,selectedCycle){
+  function cycleOptionsHtml(cardId,selectedCycle,markSelected=true){
     const c=db.cards.find(x=>String(x.id)===String(cardId));
     const base=selectedCycle||suggestedCardStatementMonth(cardId,selectedMonthKey());
     const opts=[];
     for(let i=-4;i<=3;i++)opts.push(shiftStatementMonth(base,i));
-    return opts.map(m=>`<option value="${m}" ${m===base?'selected':''}>${monthLabel(m)}${c?` · vence ${fmtDate(cardStatementDueDate(c,m))}`:''}</option>`).join('');
+    return opts.map(m=>`<option value="${m}" ${(markSelected&&m===base)?'selected':''}>Forçar todas em: ${monthLabel(m)}${c?` · vence ${fmtDate(cardStatementDueDate(c,m))}`:''}</option>`).join('');
   }
 
   function groupSelectOptionsHtml(selectedGrp){
@@ -8302,9 +8305,10 @@ tr.paid-row{border-left:0!important}
             ${cardsList.map(x=>`<option value="${x.id}" ${String(x.id)===String(card.id)?'selected':''}>💳 ${esc(x.name)}</option>`).join('')}
           </select>
         </label>
-        <label style="font-size:12px;color:var(--muted);display:grid;gap:5px">Ciclo da fatura
+        <label style="font-size:12px;color:var(--muted);display:grid;gap:5px">Fatura de destino
           <select id="st167Cycle" onchange="st167ChangeCycle(this.value)" style="min-height:42px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff">
-            ${cycleOptionsHtml(card.id,ST.cycle)}
+            <option value="__auto" ${!ST.forceSingleCycle?'selected':''}>⚡ Automática pelo Melhor dia de compra</option>
+            ${cycleOptionsHtml(card.id,ST.cycle,ST.forceSingleCycle)}
           </select>
         </label>
         <div style="font-size:12px;color:var(--muted);display:grid;gap:5px;align-content:end">
@@ -8454,6 +8458,7 @@ tr.paid-row{border-left:0!important}
           <b>${esc(r.merchant||r.description)}</b>
           <div class="st167-sub">
             <span>📅 ${fmtDate(r.date)}</span>
+            <span>💳 Fatura: <b>${monthLabel(r.targetCycle||ST.cycle)}</b></span>
             ${r.installment?`<span>🔢 Parcela ${r.installment.cur}/${r.installment.tot}</span>`:''}
             ${badge}
           </div>
@@ -8480,7 +8485,8 @@ tr.paid-row{border-left:0!important}
     rerunReconcile();
   };
   window.st167ChangeCycle=function(cyc){
-    ST.cycle=cyc;
+    if(cyc==='__auto'){ST.forceSingleCycle=false;}
+    else{ST.forceSingleCycle=true;ST.cycle=cyc;}
     rerunReconcile();
   };
   window.st167SetTab=function(t){ST.tab=t;paintStatementModal();};
@@ -8562,8 +8568,9 @@ tr.paid-row{border-left:0!important}
 
   function buildNewTxFromRow(r,card,catId){
     const isRefund=r.value<0;
+    const targetCyc=ST.forceSingleCycle?ST.cycle:(r.targetCycle||cardBillingMonth(r.date,card));
     const naturalCycle=cardBillingMonth(r.date,card);
-    const forceCycle=naturalCycle!==ST.cycle?{automationBillingMonth:ST.cycle,automationBillingDate:r.date,automationBillingCardId:card.id}:{};
+    const forceCycle=naturalCycle!==targetCyc?{automationBillingMonth:targetCyc,automationBillingDate:r.date,automationBillingCardId:card.id}:{};
     return {
       id:uid(),
       type:'despesa',
@@ -8764,6 +8771,341 @@ Elas ficarão salvas na fatura em "A classificar" para você categorizar uma por
   };
 
   const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v167';};
+})();
+</script>
+<!-- ===== v168 — Melhor dia de compra (padrão BTG/bancos digitais) + Ajuste de virada por mês + Mover fatura ===== -->
+<style id="best-buy-v168">
+.bb168-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 13px;border:1px solid #dbe5f5;border-radius:12px;background:#f8faff;font-size:13px;color:#334155}
+.bb168-bar b{color:#0f172a}
+.bb168-edit{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bb168-edit input[type=number]{width:66px!important;min-height:36px!important;height:36px!important;padding:4px 8px!important;border:1px solid #cbd5e1;border-radius:9px!important;background:#fff!important;text-align:center;font-weight:700}
+.bb168-edit .btn{min-height:36px!important;padding:6px 11px!important;font-size:12.5px!important}
+.bb168-mode-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:#f1f5f9;margin-bottom:4px}
+.bb168-mode-seg button{min-height:40px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:13px;font-weight:700;color:#475569;cursor:pointer;line-height:1.25;padding:6px 8px}
+.bb168-mode-seg button.on{background:#fff;color:var(--primary,#4f46e5);box-shadow:0 1px 3px rgba(15,23,42,.14)}
+#modalBody .invoice-view-v82 table.invoice-table td.invoice-actions-cell.bb168-act3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:560px){#modalBody .invoice-view-v82 table.invoice-table td.invoice-actions-cell.bb168-act3{grid-template-columns:minmax(0,1fr)!important}}
+</style>
+<script>
+/* v168 — Melhor dia de compra & virada real por mês:
+   1) Nos cartões (como BTG Pactual, Nubank, Inter, Itaú), você pode cadastrar direto o "Melhor dia de compra"
+      (ex.: dia 8), sem precisar ficar fazendo conta de "dia de fechamento". Compras feitas NO Melhor dia de compra
+      em diante (dia >= melhorDia) já entram automaticamente na próxima fatura!
+      Internamente, card.close continua sincronizado (melhorDia - 1) para manter 100% de compatibilidade com o Worker v24.
+   2) Como bancos como o BTG variam o Melhor dia de um mês para o outro por causa de fins de semana e dias úteis
+      (ex.: 06/12 em dezembro/2026, mas 08/01 em janeiro/2027), cada ciclo de fatura tem agora um controle rápido:
+      "📅 Virada em [mês]: compras a partir do dia [ X ] vão para a próxima fatura" — salvando a exceção daquele mês
+      em card.cycleBestDays["AAAA-MM"] sem bagunçar os outros meses!
+   3) Também destrava com 1 clique lançamentos avulsos que tenham ficado presos em um mês por importação anterior
+      e adiciona botões "↪ Próx. fatura" / "↩ Fatura ant." em cada item da fatura. */
+(function(){
+  // Devolve o "Melhor dia de compra" efetivo daquele cartão em um determinado mês calendário ("AAAA-MM").
+  // Compras com dia >= bestDay vão para a fatura do mês seguinte; compras com dia < bestDay ficam na fatura do próprio mês.
+  window.cardEffectiveBestBuyDay=function(card,ym){
+    if(!card)return 0;
+    if(ym&&card.cycleBestDays&&Number(card.cycleBestDays[ym])>=1&&Number(card.cycleBestDays[ym])<=31){
+      return Number(card.cycleBestDays[ym]);
+    }
+    if(Number(card.bestBuyDay)>=1&&Number(card.bestBuyDay)<=31){
+      return Number(card.bestBuyDay);
+    }
+    const cl=Number(card.close||0);
+    if(!cl)return 0;
+    // Compatibilidade com cartões antigos que só tinham card.close (fechamento = último dia que entra; melhor dia = close + 1)
+    return cl>=31?32:(cl+1);
+  };
+
+  window.cardHasMonthlyOverride=function(card,ym){
+    return !!(card&&ym&&card.cycleBestDays&&Number(card.cycleBestDays[ym])>=1);
+  };
+
+  // Sobrescreve cardBillingMonth para respeitar Melhor dia de compra + exceções mensais (ex.: 2026-12 = dia 6; padrão = dia 8)
+  cardBillingMonth=function(date,card){
+    const k=monthKey(date);
+    if(!card||(!card.close&&!card.bestBuyDay))return k;
+    const best=cardEffectiveBestBuyDay(card,k);
+    if(!best)return k;
+    const day=Number(String(date).slice(8,10));
+    if(day>=best)return monthKeyFromDate(new Date(Number(k.slice(0,4)),Number(k.slice(5,7)),1));
+    return k;
+  };
+
+  // Sobrescreve cardCycleCloseDate para mostrar o último dia real que entrou naquela fatura
+  cardCycleCloseDate=function(card,statementMonth){
+    if(!card||(!card.close&&!card.bestBuyDay))return '';
+    const [y,m]=String(statementMonth||'').split('-').map(Number);
+    if(!y||!m)return '';
+    const best=cardEffectiveBestBuyDay(card,statementMonth);
+    if(!best)return '';
+    const last=new Date(y,m,0).getDate();
+    if(best<=1){
+      // Melhor dia = 1 significa que fechou no último dia do mês anterior
+      const prevLast=new Date(y,m-1,0);
+      return `${prevLast.getFullYear()}-${String(prevLast.getMonth()+1).padStart(2,'0')}-${String(prevLast.getDate()).padStart(2,'0')}`;
+    }
+    const closeDay=Math.min(best-1,last);
+    return `${y}-${String(m).padStart(2,'0')}-${String(closeDay).padStart(2,'0')}`;
+  };
+
+  // Sobrescreve cardDueOffset: compara o fechamento efetivo (best - 1) com o vencimento
+  cardDueOffset=function(card){
+    if(!card)return 0;
+    const best=Number(card.bestBuyDay)||0;
+    const close=best>1?(best-1):Number(card.close||0);
+    const due=Number(card.due||0);
+    return (close&&due&&due<=close)?1:0;
+  };
+
+  // ---------- 1) Formulário Novo / Editar Cartão com "Melhor dia de compra" ----------
+  const baseOpenCard=openCard;
+  openCard=function(id){
+    baseOpenCard.apply(this,arguments);
+    try{
+      const c=id?db.cards.find(x=>String(x.id)===String(id)):null;
+      const closeInput=document.querySelector('#modalBody form input[name="close"]');
+      if(!closeInput)return;
+      const closeLabel=closeInput.closest('label');
+      const row=closeLabel?.parentElement;
+      const helpP=row?.nextElementSibling;
+
+      // Se o cartão já tem bestBuyDay, ou se é um cartão novo (padrão BTG/bancos modernos), abre no modo "Melhor dia de compra"
+      const useBest=(!c)||Number(c.bestBuyDay)>=1||(c.dateMode==='best');
+      const curBest=Number(c?.bestBuyDay)||(Number(c?.close)?Math.min(31,Number(c.close)+1):'');
+      const curClose=c?.close||'';
+
+      const seg=document.createElement('div');
+      seg.innerHTML=`
+        <input type="hidden" name="dateMode" id="bb168Mode" value="${useBest?'best':'close'}">
+        <div class="bb168-mode-seg" role="tablist">
+          <button type="button" id="bb168BtnBest" class="${useBest?'on':''}" onclick="bb168SetCardMode('best')">📅 Melhor dia de compra<br><small style="font-weight:500;opacity:.85">Como aparece no BTG / apps</small></button>
+          <button type="button" id="bb168BtnClose" class="${useBest?'':'on'}" onclick="bb168SetCardMode('close')">🔒 Dia de fechamento<br><small style="font-weight:500;opacity:.85">Último dia da fatura</small></button>
+        </div>`;
+      row.before(seg);
+
+      closeLabel.firstChild.textContent=useBest?'Melhor dia de compra':'Dia de fechamento';
+      closeInput.value=useBest?curBest:curClose;
+      closeInput.dataset.bestVal=String(curBest||'');
+      closeInput.dataset.closeVal=String(curClose||'');
+
+      if(helpP&&helpP.tagName==='P'){
+        helpP.id='bb168CardHint';
+      }
+      window.bb168UpdateCardHint();
+      closeInput.addEventListener('input',window.bb168UpdateCardHint);
+      document.querySelector('#modalBody form input[name="due"]')?.addEventListener('input',window.bb168UpdateCardHint);
+    }catch(e){console.warn('v168 openCard:',e);}
+  };
+
+  window.bb168SetCardMode=function(mode){
+    const modeInp=document.getElementById('bb168Mode');
+    const closeInp=document.querySelector('#modalBody form input[name="close"]');
+    if(!modeInp||!closeInp)return;
+    const prev=modeInp.value;
+    if(prev===mode)return;
+    const v=Number(closeInp.value)||0;
+    modeInp.value=mode;
+    document.getElementById('bb168BtnBest')?.classList.toggle('on',mode==='best');
+    document.getElementById('bb168BtnClose')?.classList.toggle('on',mode==='close');
+    const lbl=closeInp.closest('label');
+    if(mode==='best'){
+      if(lbl)lbl.firstChild.textContent='Melhor dia de compra';
+      if(v>=1&&v<=30)closeInp.value=String(v+1);
+    }else{
+      if(lbl)lbl.firstChild.textContent='Dia de fechamento';
+      if(v>=2&&v<=31)closeInp.value=String(v-1);
+    }
+    window.bb168UpdateCardHint();
+  };
+
+  window.bb168UpdateCardHint=function(){
+    const p=document.getElementById('bb168CardHint');
+    const mode=document.getElementById('bb168Mode')?.value||'best';
+    const val=Number(document.querySelector('#modalBody form input[name="close"]')?.value)||0;
+    const due=Number(document.querySelector('#modalBody form input[name="due"]')?.value)||0;
+    if(!p)return;
+    if(mode==='best'){
+      if(val>=1&&val<=31){
+        const prevDay=val>1?`até o dia <b>${val-1}</b>`:'até o último dia do mês anterior';
+        p.innerHTML=`No <b>Melhor dia (${val})</b> a fatura já virou: compras feitas <b>no dia ${val} em diante</b> entram na fatura seguinte${due?` (vencimento dia ${due} do outro mês)`:''}; compras feitas ${prevDay} entram na fatura do próprio mês. <i>Se em algum mês cair em fim de semana e o banco antecipar (ex.: dia 6), você pode ajustar aquele mês direto dentro da fatura.</i>`;
+      }else{
+        p.innerHTML=`Informe o <b>Melhor dia de compra</b> mostrado no app do banco (ex.: <b>8</b> no BTG). Compras feitas a partir desse dia já vão para a próxima fatura.`;
+      }
+    }else{
+      p.innerHTML=`O fechamento define o último dia de compras que entra na fatura: feita <b>até</b> esse dia, vai para a fatura do mês; feita <b>depois</b> dele, vai para a do mês seguinte.`;
+    }
+  };
+
+  const baseSaveCard=saveCard;
+  saveCard=function(e,id){
+    const form=e.target;
+    const mode=form.querySelector('#bb168Mode')?.value;
+    const closeInp=form.querySelector('input[name="close"]');
+    const rawVal=Number(closeInp?.value)||0;
+    let bestBuyDay=null;
+    if(mode==='best'&&rawVal>=1&&rawVal<=31){
+      bestBuyDay=rawVal;
+      // Sincroniza close = bestBuyDay - 1 (mínimo 1) para o saveCard original e o Worker v24 funcionarem perfeitamente
+      closeInp.value=String(rawVal>1?rawVal-1:1);
+    }
+    const beforeLen=db.cards.length;
+    baseSaveCard.apply(this,arguments);
+    const card=id?db.cards.find(x=>String(x.id)===String(id)):(db.cards.length>beforeLen?db.cards[db.cards.length-1]:null);
+    if(card){
+      if(mode==='best'&&bestBuyDay){
+        card.bestBuyDay=bestBuyDay;
+        card.dateMode='best';
+      }else if(mode==='close'){
+        delete card.bestBuyDay;
+        card.dateMode='close';
+      }
+      save();
+      render();
+    }
+  };
+
+  // ---------- 2) Exibição "Melhor dia X" nos cartões visuais ----------
+  const oCards=cards;
+  cards=function(){
+    oCards.apply(this,arguments);
+    try{
+      const k=selectedMonthKey();
+      const list=[...db.cards].sort((a,b)=>(a.order??0)-(b.order??0));
+      const els=[...document.querySelectorAll('#content .grid.g2 > .card')].filter(el=>el.querySelector('.cc142'));
+      els.forEach((el,i)=>{
+        const c=list[i];if(!c)return;
+        const datesBox=el.querySelector('.cc158-dates');
+        if(datesBox){
+          const effBest=cardEffectiveBestBuyDay(c,k);
+          const hasOv=cardHasMonthlyOverride(c,k);
+          if(c.bestBuyDay||hasOv){
+            datesBox.innerHTML=`<small>Melhor dia ${effBest}${hasOv?'*':''}</small><small>Vence dia ${c.due||'—'}</small>`;
+          }
+        }
+      });
+    }catch(e){console.warn('v168 cards:',e);}
+  };
+
+  // ---------- 3) Controle de virada do mês + mover compra entre faturas dentro de openCardStatement ----------
+  window.bb168SaveMonthBestDay=async function(cardId,ym){
+    const c=db.cards.find(x=>String(x.id)===String(cardId));if(!c)return;
+    const inp=document.getElementById('bb168MonthBestInp');
+    const val=Number(inp?.value);
+    if(!Number.isInteger(val)||val<1||val>31)return toast('Informe um dia entre 1 e 31.');
+    if(!c.cycleBestDays||typeof c.cycleBestDays!=='object')c.cycleBestDays={};
+    const defaultBest=Number(c.bestBuyDay)||(Number(c.close)?Number(c.close)+1:0);
+    if(val===defaultBest)delete c.cycleBestDays[ym];
+    else c.cycleBestDays[ym]=val;
+
+    // Também limpa travas acidentais (automationBillingMonth) de compras AVULSAS deste mês para que sigam a nova data de virada!
+    let unlocked=0;
+    (db.transactions||[]).forEach(t=>{
+      if(!t||String(t.cardId)!==String(c.id)||t.invoiceAdjust||t.recurrenceId)return;
+      if(monthKey(t.date)===ym&&t.automationBillingMonth){
+        delete t.automationBillingMonth;
+        delete t.automationBillingDate;
+        delete t.automationBillingCardId;
+        unlocked++;
+      }
+    });
+
+    await save();
+    render();
+    openCardStatement(c.id,ym);
+    const nextM=monthLabel(shiftStatementMonth(ym,1));
+    toast(`Virada de ${monthLabel(ym)} ajustada: compras a partir de ${String(val).padStart(2,'0')}/${ym.slice(5)} agora vão para ${nextM}${unlocked?` (${unlocked} compra[s] reposicionada[s])`:''}!`);
+  };
+
+  window.bb168ResetMonthBestDay=async function(cardId,ym){
+    const c=db.cards.find(x=>String(x.id)===String(cardId));if(!c)return;
+    if(c.cycleBestDays)delete c.cycleBestDays[ym];
+    (db.transactions||[]).forEach(t=>{
+      if(!t||String(t.cardId)!==String(c.id)||t.invoiceAdjust||t.recurrenceId)return;
+      if(monthKey(t.date)===ym&&t.automationBillingMonth){
+        delete t.automationBillingMonth;
+        delete t.automationBillingDate;
+        delete t.automationBillingCardId;
+      }
+    });
+    await save();
+    render();
+    openCardStatement(c.id,ym);
+    toast('Virada deste mês voltou para o padrão do cartão.');
+  };
+
+  window.bb168ShiftTxInvoice=async function(txId,cardId,currentCycle,delta){
+    const t=db.transactions.find(x=>String(x.id)===String(txId));
+    const c=db.cards.find(x=>String(x.id)===String(cardId));
+    if(!t||!c)return;
+    const targetCycle=shiftStatementMonth(currentCycle,delta);
+    const natural=cardBillingMonth(t.date,c);
+    if(natural===targetCycle&&!t.recurrenceId&&!t.invoiceAdjust){
+      delete t.automationBillingMonth;
+      delete t.automationBillingDate;
+      delete t.automationBillingCardId;
+    }else{
+      t.automationBillingMonth=targetCycle;
+      t.automationBillingDate=t.date;
+      t.automationBillingCardId=c.id;
+    }
+    await save();
+    render();
+    openCardStatement(c.id,currentCycle);
+    toast(`Movida para a fatura de ${monthLabel(targetCycle)}.`);
+  };
+
+  const oOpenStmt=openCardStatement;
+  openCardStatement=function(cardId,m){
+    const r=oOpenStmt.apply(this,arguments);
+    try{
+      const c=db.cards.find(x=>String(x.id)===String(cardId));
+      if(!c)return r;
+      const cyc=m||suggestedCardStatementMonth(cardId,selectedMonthKey());
+      const effBest=cardEffectiveBestBuyDay(c,cyc);
+      const hasOv=cardHasMonthlyOverride(c,cyc);
+      const nextLabel=monthLabel(shiftStatementMonth(cyc,1));
+      const mmNum=cyc.slice(5,7);
+
+      // Atualiza subtítulo do cabeçalho da fatura para mostrar Melhor dia de compra claramente
+      const headMuted=document.querySelector('#modalBody .invoice-head .muted');
+      if(headMuted&&(c.bestBuyDay||hasOv)){
+        const closeDt=cardCycleCloseDate(c,cyc);
+        headMuted.innerHTML=`Melhor dia de compra: <b>dia ${effBest}</b>${closeDt?` (compras até ${fmtDate(closeDt)})`:''} · Vence <b>${fmtDate(cardStatementDueDate(c,cyc))}</b>`;
+      }
+
+      // Insere barra de ajuste rápido da virada deste mês (para fins de semana / feriados como o 06/12 do BTG!)
+      const anchor=document.querySelector('#modalBody .st167-btn-bar')||document.querySelector('#modalBody .invoice-pay-bar');
+      if(anchor&&!document.querySelector('#modalBody .bb168-bar')){
+        const lockedInMonth=cardTransactions(c.id,cyc).filter(t=>!t.recurrenceId&&!t.invoiceAdjust&&t.automationBillingMonth&&cardBillingMonth(t.date,c)!==cyc).length;
+        anchor.insertAdjacentHTML('afterend',`
+          <div class="bb168-bar">
+            <div>
+              📅 <b>Virada em ${monthLabel(cyc)}:</b> compras a partir de <b>${String(effBest||1).padStart(2,'0')}/${mmNum}</b> entram na fatura de <b>${nextLabel}</b>${hasOv?' <span class="pill" style="font-size:11px">ajuste deste mês</span>':''}.
+              ${lockedInMonth?`<div style="font-size:11.5px;color:#b45309;margin-top:3px">⚠️ Há ${lockedInMonth} compra(s) fixada(s) manualmente nesta fatura. Salvar a virada abaixo recalcula as compras avulsas deste mês.</div>`:''}
+            </div>
+            <div class="bb168-edit">
+              <span class="muted" style="font-size:12px">Melhor dia neste mês:</span>
+              <input type="number" id="bb168MonthBestInp" min="1" max="31" value="${effBest||''}" placeholder="Ex: 6">
+              <button type="button" class="btn primary" onclick="bb168SaveMonthBestDay('${c.id}','${cyc}')">Aplicar</button>
+              ${hasOv?`<button type="button" class="btn" onclick="bb168ResetMonthBestDay('${c.id}','${cyc}')" title="Voltar ao Melhor dia padrão do cartão">Padrão</button>`:''}
+            </div>
+          </div>`);
+      }
+
+      // Adiciona botão rápido "↪ Próx. fatura" em cada compra da lista da fatura para mover 1 item específico se precisar
+      document.querySelectorAll('#modalBody .invoice-table td.invoice-actions-cell').forEach(cell=>{
+        if(cell.dataset.bb168)return;
+        const editBtn=cell.querySelector('button[onclick*="openTx("]');
+        const match=editBtn&&String(editBtn.getAttribute('onclick')).match(/openTx\((\d+)\)/);
+        if(!match)return;
+        cell.dataset.bb168='1';
+        cell.classList.add('bb168-act3');
+        editBtn.insertAdjacentHTML('afterend',`<button class="btn" title="Mover esta compra para a fatura de ${esc(nextLabel)}" onclick="bb168ShiftTxInvoice(${match[1]},'${c.id}','${cyc}',1)">↪ ${esc(nextLabel.split(' ')[0])}</button>`);
+      });
+    }catch(e){console.warn('v168 stmt:',e);}
+    return r;
+  };
+
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v168';};
 })();
 </script>
 </body>
