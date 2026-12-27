@@ -9502,5 +9502,309 @@ Elas ficarão salvas na fatura em "A classificar" para você categorizar uma por
   const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v169';};
 })();
 </script>
+<!-- ===== v170 — Nome editável em "A classificar" + Nome fixo do Atalho iOS salvo como Nome na Fatura ===== -->
+<style id="classify-edit-name-v170">
+.cl170-inv-box{display:grid;gap:3px;min-width:0;flex:1}
+.cl170-inv-lbl{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.cl170-inv-box .invoice-merchant{margin-top:0;width:fit-content;max-width:100%;font-size:12px;padding:3px 8px;border:1px solid #e2e8f0}
+.cl170-desc-wrap{margin-top:10px;display:grid;gap:5px}
+.cl170-desc-lbl{font-size:12px;font-weight:650;color:#475569;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cl170-inp-row{position:relative;display:flex;align-items:center}
+.cl170-desc-inp{width:100%;min-height:42px;border:1px solid #cbd5e1;border-radius:12px;padding:8px 38px 8px 12px;background:#fff;font:inherit;font-size:15px;font-weight:650;color:var(--text);transition:border-color .15s,box-shadow .15s}
+.cl170-desc-inp:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+.cl170-clear-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:28px!important;border:0;border-radius:999px;background:#f1f5f9;color:#64748b;font-size:13px;font-weight:700;display:grid;place-items:center;cursor:pointer;padding:0}
+.cl170-clear-btn:hover{background:#e2e8f0;color:#0f172a}
+.cl170-sug{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:#4338ca;margin-top:2px}
+.cl170-sug-btn{border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:26px!important}
+.cl170-sug-btn:hover{background:#e0e7ff}
+</style>
+<script>
+/* v170 — Na tela "🏷️ A classificar", o nome fixo trazido pelo Atalho do iOS (Wallet / notificações)
+   vira automaticamente o "Nome na fatura / extrato" (campo merchant), e você ganha um campo editável
+   para dar o nome amigável que quiser à movimentação (campo description) antes de Salvar. */
+(function(){
+  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+  const drafts=new Map(); // Guarda rascunhos não salvos enquanto a janela "A classificar" estiver aberta
+
+  function isPendingClassifyCat(catId){
+    if(!catId)return true;
+    const cat=db.categories.find(c=>String(c.id)===String(catId));
+    if(!cat)return true;
+    return norm(cat.name)==='a classificar';
+  }
+
+  // Garante que compras vindas do Atalho iOS (inclusive via Apple Wallet quando só "nome" foi enviado)
+  // já tenham o nome original fixado em t.merchant enquanto aguardam classificação.
+  function ensureWalletMerchantOnPending(){
+    if(typeof db==='undefined'||!Array.isArray(db.transactions))return;
+    for(const t of db.transactions){
+      if(!t||t.transfer||t.virtualCardStatement||t.type==='receita')continue;
+      if(!t.merchant&&t.description&&(t.source==='wallet'||isPendingClassifyCat(t.categoryId))){
+        const raw=String(t.description||'').trim();
+        if(raw&&norm(raw)!=='sem descricao'){
+          t.merchant=raw.slice(0,120);
+        }
+      }
+    }
+  }
+
+  const oNorm=normalizeCardData;
+  normalizeCardData=function(){
+    const r=oNorm.apply(this,arguments);
+    try{ensureWalletMerchantOnPending();}catch(e){console.warn('v170 norm:',e);}
+    return r;
+  };
+
+  // Procura no histórico se o usuário já renomeou este mesmo estabelecimento (merchant) antes para um nome amigável
+  function findFriendlyNameFromHistory(invoiceName,currentTxId,txType){
+    const key=norm(invoiceName);
+    if(key.length<3)return null;
+    const pend=db.categories.find(c=>norm(c.name)==='a classificar');
+    let best=null;
+    for(const tx of (db.transactions||[])){
+      if(!tx||String(tx.id)===String(currentTxId)||tx.transfer||tx.virtualCardStatement||tx.type!==txType)continue;
+      const mNorm=norm(tx.merchant||'');
+      if(!mNorm||mNorm!==key)continue;
+      const dStr=String(tx.description||'').replace(/\s*\(\d+\/\d+\)\s*$/,'').trim();
+      if(!dStr||norm(dStr)===key)continue;
+      if(!best||String(tx.date||'')>=String(best.date||'')){
+        const validCat=tx.categoryId&&(!pend||String(tx.categoryId)!==String(pend.id))&&db.categories.some(c=>String(c.id)===String(tx.categoryId));
+        best={desc:dStr,catId:validCat?tx.categoryId:'',date:tx.date||''};
+      }
+    }
+    return best;
+  }
+
+  function snapshotClassifyDrafts(excludeId){
+    document.querySelectorAll('#modalBody .cl152-item').forEach(item=>{
+      const id=String(item.dataset.id||'');
+      if(!id||id===String(excludeId||''))return;
+      const inp=item.querySelector('.cl170-desc-inp');
+      const grp=item.querySelector('.cl152-grp');
+      const cat=item.querySelector('.cl152-cat');
+      const mode=item.querySelector('.cl153-mode');
+      drafts.set(id,{
+        desc:inp?inp.value:null,
+        grp:grp?grp.value:null,
+        cat:(cat&&cat.value!=='__new_cat')?cat.value:null,
+        mode:mode?mode.dataset.mode:null
+      });
+    });
+  }
+
+  // Limpa rascunhos quando o modal é fechado
+  const oClose=closeModal;
+  closeModal=function(){
+    drafts.clear();
+    return oClose.apply(this,arguments);
+  };
+
+  window.cl170ClearDesc=function(txId){
+    const item=document.querySelector(`#modalBody .cl152-item[data-id="${txId}"]`);
+    const inp=item?.querySelector('.cl170-desc-inp');
+    if(!inp)return;
+    inp.value='';
+    inp.focus();
+  };
+
+  window.cl170UseSug=function(txId,sugDesc,sugCatId){
+    const item=document.querySelector(`#modalBody .cl152-item[data-id="${txId}"]`);
+    if(!item)return;
+    const inp=item.querySelector('.cl170-desc-inp');
+    if(inp)inp.value=sugDesc;
+    if(sugCatId){
+      const cat=db.categories.find(c=>String(c.id)===String(sugCatId));
+      const catSel=item.querySelector('.cl152-cat');
+      if(cat&&catSel&&!catSel.value){
+        const grpSel=item.querySelector('.cl152-grp');
+        if(grpSel&&cat.type==='despesa'){
+          const gKey=budgetGroupDef(cat.budgetGroup)?cat.budgetGroup:'none';
+          grpSel.value=gKey;
+          if(window.classifyGroupChange)window.classifyGroupChange(txId,gKey);
+        }
+        catSel.value=String(cat.id);
+      }
+    }
+  };
+
+  window.cl170OpenFullEdit=function(txId){
+    const t=db.transactions.find(x=>String(x.id)===String(txId));
+    const item=document.querySelector(`#modalBody .cl152-item[data-id="${txId}"]`);
+    const inp=item?.querySelector('.cl170-desc-inp');
+    const typedDesc=inp?String(inp.value||'').trim():'';
+    const invName=inp?String(inp.dataset.invoiceName||'').trim():'';
+    const mode=item?.querySelector('.cl153-mode')?.dataset.mode||'';
+    const catVal=item?.querySelector('.cl152-cat')?.value||'';
+
+    if(t&&t.type!=='receita'&&invName&&!t.merchant){
+      t.merchant=invName.slice(0,120);
+    }
+    closeModal();
+    openTx(txId);
+    try{
+      const form=document.querySelector('#modalBody .tx-form');
+      if(!form)return;
+      if(typedDesc){
+        const dEl=form.querySelector('input[name="description"]');
+        if(dEl)dEl.value=typedDesc;
+      }
+      if(invName&&t?.type!=='receita'){
+        const mEl=form.querySelector('input[name="merchant"]');
+        if(mEl&&!mEl.value)mEl.value=invName;
+      }
+      if(mode==='debito'||mode==='credito'){
+        const pm=document.getElementById('txPayMode');
+        if(pm&&pm.value!==mode){pm.value=mode;toggleCardAccountFields();}
+      }
+      if(catVal&&catVal!=='__new_cat'&&typeof selectTxCategory==='function'){
+        selectTxCategory(catVal);
+      }
+    }catch(e){console.warn('v170 openFull:',e);}
+  };
+
+  if(typeof openClassifyList==='function'){
+    const oOpenCl=openClassifyList;
+    openClassifyList=function(){
+      ensureWalletMerchantOnPending();
+      if(document.getElementById('modal')?.classList.contains('show')&&document.querySelector('#modalBody .cl152-list')){
+        snapshotClassifyDrafts();
+      }
+      const r=oOpenCl.apply(this,arguments);
+      try{
+        const intro=document.querySelector('#modalBody > p.muted');
+        if(intro){
+          intro.innerHTML=intro.innerHTML.replace('escolha grupo e categoria e toque em <b>Salvar</b>.','edite o nome se quiser (o nome original fica salvo na fatura), escolha grupo e categoria e toque em <b>Salvar</b>.');
+        }
+
+        document.querySelectorAll('#modalBody .cl152-item').forEach(item=>{
+          if(item.dataset.cl170)return;
+          item.dataset.cl170='1';
+          const txId=item.dataset.id;
+          const t=db.transactions.find(x=>String(x.id)===String(txId));
+          if(!t)return;
+
+          const exp=t.type!=='receita';
+          const invoiceName=String(t.merchant||t.description||'').trim();
+          const draft=drafts.get(String(txId));
+          const currentDesc=(draft&&draft.desc!==null)?draft.desc:String(t.description||'').trim();
+
+          // 1) Topo: mostra claramente o nome fixo original como "Nome na fatura / extrato" + valor à direita
+          const top=item.querySelector('.cl152-top');
+          const titleB=top?.querySelector('b');
+          if(titleB){
+            const box=document.createElement('div');
+            box.className='cl170-inv-box';
+            box.innerHTML=`<span class="cl170-inv-lbl">${exp?'🧾 Nome na fatura / extrato':'📲 Nome recebido'}</span>`+
+              `<span class="invoice-merchant">${esc(invoiceName||'Sem descrição')}</span>`;
+            titleB.replaceWith(box);
+          }
+
+          // Remove repetição do merchant na linha meta caso estivesse duplicado
+          const meta=item.querySelector('.cl152-meta');
+          if(meta&&invoiceName){
+            const dupSuffix=' · '+invoiceName;
+            if(meta.textContent.includes(dupSuffix)){
+              meta.innerHTML=meta.innerHTML.replace(' · '+esc(invoiceName),'');
+            }
+          }
+
+          // 2) Campo editável para o nome amigável da movimentação
+          const histSug=findFriendlyNameFromHistory(invoiceName,t.id,t.type);
+          const showSug=histSug&&norm(histSug.desc)!==norm(currentDesc);
+          const editWrap=document.createElement('div');
+          editWrap.className='cl170-desc-wrap';
+          editWrap.innerHTML=`
+            <label class="cl170-desc-lbl" for="cl170Inp_${esc(String(t.id))}">
+              <span>✏️ Nome da ${exp?'despesa':'receita'} no app</span>
+              <span class="muted" style="font-weight:500;font-size:11px">editável</span>
+            </label>
+            <div class="cl170-inp-row">
+              <input type="text" id="cl170Inp_${esc(String(t.id))}" class="cl170-desc-inp"
+                data-tx-id="${esc(String(t.id))}" data-invoice-name="${esc(invoiceName)}"
+                value="${esc(currentDesc)}" maxlength="200" autocomplete="off"
+                placeholder="${esc(exp?'Digite o nome da despesa (vazio = mantém o da fatura)':'Digite a descrição da receita')}">
+              <button type="button" class="cl170-clear-btn" onclick="cl170ClearDesc('${esc(String(t.id))}')" title="Limpar para digitar outro nome" aria-label="Limpar nome">✕</button>
+            </div>
+            ${showSug?`<div class="cl170-sug">💡 Já usado antes: <button type="button" class="cl170-sug-btn" onclick="cl170UseSug('${esc(String(t.id))}','${esc(histSug.desc)}','${esc(String(histSug.catId||''))}')">${esc(histSug.desc)}</button></div>`:''}
+          `;
+
+          if(meta)meta.after(editWrap);
+          else if(top)top.after(editWrap);
+
+          // Enter no campo de nome: se já escolheu categoria, salva; senão foca na categoria
+          const inpEl=editWrap.querySelector('.cl170-desc-inp');
+          inpEl?.addEventListener('keydown',e=>{
+            if(e.key==='Enter'){
+              e.preventDefault();
+              const catSel=item.querySelector('.cl152-cat');
+              if(catSel&&catSel.value&&catSel.value!=='__new_cat')classifySave(t.id);
+              else catSel?.focus();
+            }
+          });
+
+          // 3) Restaura rascunho de modalidade/grupo/categoria se o usuário já tinha mexido neste item antes de salvar outro
+          if(draft){
+            if(draft.mode&&(draft.mode==='credito'||draft.mode==='debito')&&typeof window.classifyMode==='function'){
+              window.classifyMode(t.id,draft.mode);
+            }
+            const grpSel=item.querySelector('.cl152-grp');
+            if(grpSel&&draft.grp){
+              grpSel.value=draft.grp;
+              if(typeof window.classifyGroupChange==='function')window.classifyGroupChange(t.id,draft.grp);
+            }
+            const catSel=item.querySelector('.cl152-cat');
+            if(catSel&&draft.cat){
+              catSel.value=draft.cat;
+            }
+          }
+
+          // 4) Botão "✎ Editar tudo" leva junto o nome digitado e o nome da fatura
+          const editAllBtn=item.querySelector('.cl152-actions button[onclick*="openTx("]');
+          if(editAllBtn){
+            editAllBtn.setAttribute('onclick',`cl170OpenFullEdit('${esc(String(t.id))}')`);
+          }
+        });
+      }catch(e){console.warn('v170 openClassifyList:',e);}
+      return r;
+    };
+  }
+
+  if(typeof window.classifySave==='function'){
+    const oSaveCl=window.classifySave;
+    window.classifySave=async function(id){
+      const t=db.transactions.find(x=>String(x.id)===String(id));
+      const item=document.querySelector(`#modalBody .cl152-item[data-id="${id}"]`);
+      if(t&&item){
+        const sel=item.querySelector('.cl152-cat');
+        const cat=db.categories.find(c=>String(c.id)===String(sel?.value));
+        if(!cat)return oSaveCl.apply(this,arguments); // deixa exibir "Escolha a categoria."
+
+        const modeBox=item.querySelector('.cl153-mode');
+        if(modeBox&&modeBox.dataset.mode==='debito'){
+          const cObj=t.cardId?db.cards.find(c=>String(c.id)===String(t.cardId)):(t.debitCardId?db.cards.find(c=>String(c.id)===String(t.debitCardId)):null);
+          if(cObj&&!cObj.accountId)return oSaveCl.apply(this,arguments); // deixa exibir aviso de conta vinculada
+        }
+
+        // Salva rascunhos dos demais itens abertos antes que a lista seja redesenhada
+        snapshotClassifyDrafts(id);
+        drafts.delete(String(id));
+
+        const inp=item.querySelector('.cl170-desc-inp');
+        const invoiceName=String(inp?.dataset.invoiceName||t.merchant||t.description||'').trim();
+        const typedDesc=inp?String(inp.value||'').trim():'';
+
+        // Atualiza a descrição amigável e garante que o nome fixo original fique salvo em t.merchant (nome na fatura)!
+        t.description=(typedDesc||invoiceName||t.description||'Sem descrição').slice(0,200);
+        if(t.type!=='receita'&&invoiceName){
+          t.merchant=invoiceName.slice(0,120);
+        }
+      }
+      return oSaveCl.apply(this,arguments);
+    };
+  }
+
+  const oD=dashboard;dashboard=function(){oD.apply(this,arguments);const v=document.querySelector('#content .sum114-ver');if(v)v.textContent='Ricas Finanças v170';};
+})();
+</script>
 </body>
 </html>
